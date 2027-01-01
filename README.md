@@ -13,16 +13,149 @@ Tableau météo local pour station Tempest et écrans d’affichage dynamique. L
 | État de la réception UDP | `http://IP_DU_SERVEUR:8787/api/udp` |
 | Version et mesures publiques | `http://IP_DU_SERVEUR:8788/meteo.json` |
 
-## Déploiement dans Portainer
+## Installer Masjid Weather
 
-**Pour mettre à jour une pile existante, suivez le [guide de mise à jour](Portainer/MISE-A-JOUR.md).** Conservez le nom de la pile, ses variables et le volume `mesures`.
+Choisissez **une seule méthode par serveur Linux**. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable). Les trois utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.4.0`.
 
-Pour une première installation, placez l’hôte Docker Linux sur le réseau de diffusion du hub. Dans Portainer, créez une pile Docker Standalone avec [stack-github.yml](Portainer/stack-github.yml). L’image `ghcr.io/idmasjid/masjid_weather:1.4.0` prend en charge AMD64 et ARM64. Si le paquet est privé, ajoutez le registre GitHub dans Portainer selon le guide ci-dessus.
+| Vous disposez de… | Procédure |
+| --- | --- |
+| Portainer sur le serveur de la station | [Créer une pile Portainer](#portainer) |
+| Docker seul, en ligne de commande | [Démarrer avec docker run](#docker) |
+| Docker Compose, en ligne de commande | [Démarrer avec docker compose](#docker-compose) |
+| Une pile météo déjà installée | [Mettre à jour la pile existante](Portainer/MISE-A-JOUR.md) |
 
-- Renseignez `METEO_ADMIN_KEY` dans les variables de Portainer pour autoriser les modifications. Sans clé, la configuration reste en lecture seule. La consultation de la console est libre sur le réseau autorisé. Limitez le port 8787 à un réseau privé de confiance.
-- Utilisez `TEMPEST_HUB_IP` pour filtrer l’émetteur au premier démarrage ou laissez cette variable vide pour le détecter. Sur un volume existant, changez l’adresse dans **Paramètres → Connexion**.
-- Conservez le réseau hôte et ouvrez la page publique sur le port 8788 en plein écran. Utilisez un navigateur récent. Aucune commande d’administration ne figure sur cette page.
-- Pour sauvegarder les réglages, les images et les observations, sauvegardez le volume `mesures` monté sur `/data`. Conservez séparément les paramètres privés de la pile.
+### Avant de commencer
+
+Placez le serveur sur le réseau de diffusion du **hub Tempest**. Il lui faut sa propre adresse IPv4 privée et trois ports libres, TCP `8787` et `8788`, UDP `50222`. Les exemples utilisent le [réseau hôte](https://docs.docker.com/engine/network/drivers/host/) pour recevoir les mesures. Les pages sont joignables directement sur l’IP du serveur. La colonne **Ports** de Docker peut donc rester vide.
+
+- Limitez le port `8787` au réseau d’administration. La clé protège l’enregistrement des réglages. La consultation de la console reste accessible aux machines qui peuvent joindre ce port.
+- Réservez le port `8788` aux appareils de diffusion. La page est en lecture seule.
+- Sur Alpine, vérifiez la présence du service natif `meteo-locale` avec `rc-service meteo-locale status`. Il utilise les mêmes ports et fonctionne en dehors de Docker. Il peut donc servir les pages sans apparaître dans Portainer.
+
+### Portainer
+
+La publication sur GitHub met l’image à disposition dans le registre `ghcr.io`. **Le déploiement sur le serveur télécharge l’image et crée le conteneur.** Aucune importation de fichier `.tar` n’est nécessaire.
+
+1. Dans **Home → Environments**, ouvrez l’environnement **Docker Standalone** qui correspond au serveur relié au hub.
+2. Vérifiez **Stacks** et **Containers**, y compris les conteneurs arrêtés. Recherchez `meteo`, `masjid` et `weather`. Si une pile existe, conservez-la et suivez le [guide de mise à jour](Portainer/MISE-A-JOUR.md). Si seul un ancien volume existe, retrouvez le nom de la pile avant de déployer pour réutiliser les données.
+3. Pour une première installation, ouvrez **Stacks → Add stack → Git repository**. Selon la version de Portainer, saisissez l’URL ou créez une source Git avec cette URL.
+
+| Champ | Valeur |
+| --- | --- |
+| Name | `masjid-weather` |
+| Repository URL | `https://github.com/idMasjid/Masjid_Weather.git` |
+| Repository reference | `refs/heads/main` ou la branche `main` dans la liste |
+| Compose path | `Portainer/stack-github.yml` |
+| Authentication du dépôt public | Désactivée |
+
+4. Dans **Environment variables**, ajoutez `METEO_ADMIN_KEY` avec une valeur longue, aléatoire et privée. Pour sélectionner un hub précis, ajoutez `TEMPEST_HUB_IP` avec son adresse IPv4. Laissez cette variable vide pour la détection automatique. Sans `METEO_ADMIN_KEY`, les réglages restent en lecture seule. La version par défaut est `1.4.0`.
+5. Cliquez sur **Deploy the stack**. Dans **Containers**, recherchez le service `meteo`, généralement nommé `masjid-weather-meteo-1`. Dans **Images**, cherchez `masjid_weather` avec un trait de soulignement. [Vérifiez les deux pages](#verification).
+
+**Autre possibilité** — Dans **Stacks → Add stack → Web editor**, collez le contenu du [fichier de pile](https://raw.githubusercontent.com/idMasjid/Masjid_Weather/main/Portainer/stack-github.yml), puis suivez les étapes 4 et 5.
+
+Pour tester uniquement le téléchargement, ouvrez **Images → Advanced mode**, entrez `ghcr.io/idmasjid/masjid_weather:1.4.0` puis cliquez sur **Pull the image**. Cette opération ajoute uniquement l’image à l’environnement sélectionné. [Documentation sur les images](https://docs.portainer.io/user/docker/images/pull) · [Création d’une pile](https://docs.portainer.io/user/docker/stacks/add)
+
+<a id="preparation"></a>
+
+### Préparer le serveur pour la ligne de commande
+
+Les deux méthodes suivantes s’exécutent dans le terminal de **l’hôte Linux**. Sur Alpine avec OpenRC, si Docker est absent, activez le dépôt `community` de votre version d’Alpine et installez les paquets en tant que root. Si Docker fonctionne déjà, ignorez ce bloc. Pour ajouter uniquement Compose, utilisez `apk add --no-cache docker-cli-compose`. Voir le paquet [docker-cli-compose](https://pkgs.alpinelinux.org/package/v3.22/community/x86_64/docker-cli-compose).
+
+```sh
+apk add --no-cache docker docker-cli-compose
+rc-update add docker default
+rc-service docker start
+docker version
+docker compose version
+```
+
+Créez un répertoire privé et une clé. Les commandes conservent le fichier `.env` s’il existe déjà.
+
+```sh
+umask 077
+mkdir -p /opt/masjid-weather
+cd /opt/masjid-weather || exit 1
+if [ ! -e .env ]; then
+  key=$(od -An -N24 -tx1 /dev/urandom | tr -d '[:space:]')
+  [ "${#key}" -eq 48 ] || exit 1
+  printf 'METEO_ADMIN_KEY=%s\nTEMPEST_HUB_IP=\n' "$key" > .env
+  unset key
+fi
+```
+
+Pour récupérer la clé dans un terminal privé, utilisez `grep '^METEO_ADMIN_KEY=' .env`. Gardez la valeur après le signe égal. Ne publiez jamais ce fichier. Avant le premier démarrage, vous pouvez compléter `TEMPEST_HUB_IP=` dans `.env` avec l’IP du hub. Sur un volume déjà initialisé, modifiez le filtre dans **Paramètres → Connexion**.
+
+### Docker
+
+Après la [préparation du serveur](#preparation), démarrez un conteneur autonome. Les données persistent dans le volume `masjid-weather-data`.
+
+```sh
+cd /opt/masjid-weather
+docker pull ghcr.io/idmasjid/masjid_weather:1.4.0
+docker run -d --name masjid-weather \
+  --network host --restart unless-stopped --init \
+  --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+  --env-file .env \
+  --mount type=volume,source=masjid-weather-data,target=/data \
+  ghcr.io/idmasjid/masjid_weather:1.4.0
+docker ps -a --filter name=masjid-weather
+docker logs --tail 30 masjid-weather
+```
+
+Pour arrêter ou relancer ce conteneur, utilisez `docker stop masjid-weather` ou `docker start masjid-weather`. Pour une mise à jour, sauvegardez le volume et le fichier `.env`, téléchargez d’abord la nouvelle version, puis exécutez `docker stop masjid-weather` et `docker rm masjid-weather`. Relancez la commande `docker run` avec la nouvelle référence et le même volume. [Référence Docker](https://docs.docker.com/reference/cli/docker/container/run/)
+
+### Docker Compose
+
+Après la [préparation du serveur](#preparation), téléchargez le fichier de pile sous le nom `compose.yaml` **à la première installation**. Compose lit automatiquement `.env`. Le projet `masjid-weather` conserve les données dans `masjid-weather_mesures`. Conservez ce nom de projet lors des mises à jour.
+
+```sh
+cd /opt/masjid-weather
+wget -O compose.yaml https://raw.githubusercontent.com/idMasjid/Masjid_Weather/main/Portainer/stack-github.yml
+docker compose config --quiet
+docker compose up -d
+docker compose ps -a
+docker compose logs --tail 30 meteo
+```
+
+Pour arrêter et reprendre la collecte, utilisez `docker compose stop` puis `docker compose start`. Pour mettre à jour, renseignez le numéro publié dans `METEO_TAG` dans le fichier `.env`, par exemple `METEO_TAG=1.4.0`, puis exécutez `docker compose up -d` dans le même dossier. Le fichier demande le téléchargement de l’image à chaque déploiement. Conservez le dossier et le volume. Évitez `docker compose down -v`, qui supprimerait le volume de données. [Référence Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
+
+<a id="verification"></a>
+
+### Vérifier le démarrage et la réception
+
+Depuis le serveur, vérifiez que les deux services répondent. La première commande affiche notamment la version. La seconde indique le nombre de paquets et de relevés complets reçus.
+
+```sh
+wget -qO- http://127.0.0.1:8788/meteo.json
+echo
+wget -qO- http://127.0.0.1:8787/api/udp
+```
+
+Depuis un autre appareil du réseau, remplacez `IP_DU_SERVEUR` dans les adresses en haut de page. Un conteneur `healthy` indique que la console HTTP répond. Pour confirmer la réception météo, recherchez des observations `obs_st` dans le diagnostic. Attendez quelques minutes après le démarrage.
+
+### Image ou conteneur introuvable
+
+Sur l’hôte géré par Portainer, vérifiez le moteur Docker ciblé, les conteneurs même arrêtés, les images et les volumes. Les filtres incluent aussi les anciennes versions locales `meteo-massy`.
+
+```sh
+docker info --format '{{.Name}}'
+docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -Ei 'NAMES|masjid|meteo|tempest|weather'
+docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -Ei 'masjid|meteo|tempest|weather'
+docker volume ls --format '{{.Name}}' | grep -Ei 'mesures|masjid|meteo|tempest|weather'
+```
+
+| Résultat | Action |
+| --- | --- |
+| Docker voit le conteneur, Portainer ne l’affiche pas | Vérifiez l’environnement choisi dans Portainer, les filtres et vos droits de consultation. |
+| L’image seule est présente | Déployez la pile ou lancez le conteneur selon une seule des méthodes ci-dessus. |
+| Aucune entrée météo | Vérifiez d’abord l’hôte, les piles et le service Alpine natif, puis lancez une première installation si nécessaire. |
+| `Exited` ou `Restarting` | Consultez **Containers → Logs** ou `docker logs --tail 50 NOM_DU_CONTENEUR`. Sur Alpine, utilisez `netstat -ln` pour vérifier si les ports 8787, 8788 ou 50222 sont déjà occupés. |
+| Échec du téléchargement | Testez `docker pull ghcr.io/idmasjid/masjid_weather:1.4.0` sur cet hôte. Vérifiez la résolution DNS et la sortie HTTPS vers GitHub. En cas de refus d’accès, consultez le [guide du registre](Portainer/MISE-A-JOUR.md). |
+| Pages accessibles, station en attente | Vérifiez le filtre IP, le VLAN, l’isolation Wi-Fi et le port UDP 50222. Un paquet `hub_status` seul ne contient pas les huit mesures. |
+
+Pour observer le récepteur pendant deux minutes, exécutez `docker exec masjid-weather /meteo --udp` ou `docker compose exec -T meteo /meteo --udp` selon la méthode utilisée. Pour une pile Portainer, remplacez `masjid-weather` par le nom réel du conteneur dans la commande `docker exec`. L’image minimale ne contient pas de shell.
+
+Sauvegardez le volume monté sur `/data` pour conserver les réglages, les images personnalisées et les 24 dernières heures de relevés. Sauvegardez la clé d’administration séparément.
 
 ## Comprendre l’affichage
 
