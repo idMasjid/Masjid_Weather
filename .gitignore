@@ -1,0 +1,15 @@
+/target/
+/station.json
+/observations.json
+/images/
+*.tmp
+*.log
+*.exe
+*.tar
+*.tar.gz
+*.zip
+.env*
+/Alpine/meteo-amd64
+/Alpine/meteo-arm64
+/Météo Massy.html
+/Masjid_Weather/

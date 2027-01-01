@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Météo en direct</title>
+  <link id="favicon" rel="icon" href="cmm.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="public.css">
+  <script defer src="scenes.js"></script>
+  <script defer src="weather.js"></script>
+  <script defer src="public.js"></script>
+</head>
+<body class="display dark">
+  <main>
+    <section id="banner" aria-label="Météo locale">
+      <div class="panorama" aria-hidden="true"><div class="art"><canvas id="weather"></canvas></div></div>
+      <div class="identity">
+        <img id="identityLogo" alt="" hidden><span id="identityText" hidden>Tempest</span>
+        <div><h1 id="city">Station météo</h1><p id="today"></p></div>
+      </div>
+      <div id="present">
+        <div id="temperature"><span id="number"></span><sup>°C</sup></div>
+        <div><strong id="summary"></strong><p id="apparent"></p></div>
+      </div>
+      <time id="bigTime" aria-label="Heure de Paris"></time>
+    </section>
+    <section id="observations" aria-label="Mesures de la station"></section>
+    <div id="ribbon">
+      <div role="status" id="reception"><span id="indicator"></span><span id="last">Connexion à la station</span></div>
+      <div id="ephemeris">
+        <span><i data-icon="sunrise"></i>Lever <b id="rise"></b></span>
+        <div id="track"><i></i></div>
+        <span><i data-icon="sunset"></i>Coucher <b id="set"></b></span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

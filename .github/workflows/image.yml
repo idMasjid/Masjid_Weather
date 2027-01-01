@@ -1,0 +1,62 @@
+name: Masjid Weather
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: masjid-weather-main
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: >-
+      github.repository == 'idMasjid/Masjid_Weather' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'idMasjid' &&
+      github.triggering_actor == 'idMasjid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/idmasjid/masjid_weather
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester la station et les pages
+        id: test
+        run: |
+          cargo test --locked
+          for script in web/*.js; do node --check "$script"; done
+          echo "version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier sur GitHub Container Registry
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.test.outputs.version }}
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.title=Masjid Weather
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.test.outputs.version }}
+      - name: Afficher la référence à utiliser dans Portainer
+        run: |
+          docker buildx imagetools inspect "$IMAGE@${{ steps.build.outputs.digest }}"
+          echo "Image Portainer \`$IMAGE:${{ steps.test.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Référence exacte \`$IMAGE@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"

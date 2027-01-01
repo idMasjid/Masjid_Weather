@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Météo · Mosquée de Massy</title>
+  <link id="favicon" rel="icon" href="cmm.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="scenes.js"></script>
+  <script defer src="weather.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#accueil" aria-label="Météo, accueil">
+      <img class="cmm" src="cmm.png" alt="Conseil des Musulmans à Massy">
+      <img class="cmmDark" src="cmm-blanc.png" alt="Conseil des Musulmans à Massy">
+      <span class="original">
+      <svg viewBox="0 0 44 44" fill="currentColor" aria-hidden="true">
+        <path d="M2 9a4 4 0 0 1 4-4h34a13 13 0 0 1-12 8H6a4 4 0 0 1-4-4Z"/>
+        <path d="M8 21a4 4 0 0 1 4-4h22a13 13 0 0 1-12 8H12a4 4 0 0 1-4-4Z"/>
+        <path d="M14 33a4 4 0 0 1 4-4h10c-2 5-6 8-10 8a4 4 0 0 1-4-4Z"/>
+      </svg>Tempest</span>
+    </a>
+    <nav>
+      <a href="#accueil"><i data-icon="grid"></i>Vue d’ensemble</a>
+      <a href="#historique"><i data-icon="chart"></i>Historique</a>
+      <a href="#station"><i data-icon="antenna"></i>Station</a>
+      <a id="project" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:8788/"><i data-icon="monitor"></i>Écran public</a>
+    </nav>
+    <div class="actions">
+      <button id="mode" popovertarget="sources"><b></b><span id="status">Connexion</span><i data-icon="down"></i></button>
+      <div id="sources" popover>
+        <button id="connect"><i data-icon="antenna"></i>Utiliser la sonde</button>
+        <p>Simulations météo</p>
+        <div id="periods" class="period"><button data-time="day">Jour</button><button data-time="night">Nuit</button></div>
+        <div id="choices"></div>
+        <label class="check"><input id="friday" type="checkbox">Vendredi · Joumou’a</label>
+      </div>
+      <span class="divider"></span>
+      <button class="tool" id="theme" aria-label="Mode sombre"></button>
+      <button class="tool settings" aria-label="Paramètres de la station" title="Paramètres"><i data-icon="settings"></i></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="notice" role="status" hidden><span id="message"></span><button class="settings">Connexion</button></div>
+  <section id="accueil">
+    <div id="hero">
+      <div class="panorama" aria-hidden="true"><div class="art"><canvas id="weather"></canvas></div></div>
+      <div class="heroInfo">
+        <button class="settings place" title="Modifier la localisation"><i data-icon="pin"></i><span id="place">Ma station</span></button>
+        <div id="date"></div>
+        <div id="start" hidden>
+          <strong>Station en attente</strong>
+          <div><button class="settings">Connecter Tempest</button><button id="tryDemo">Voir la démo</button></div>
+        </div>
+        <button id="temp" title="Détail de la température"><span id="degrees">—</span><span class="celsius">°C</span><span id="sky"></span></button>
+        <div class="summary"><strong id="condition"></strong><span id="feels"></span></div>
+      </div>
+      <div class="sunHours" id="sunHours" hidden>
+        <div><i data-icon="sunrise"></i><span>Lever<strong id="rise"></strong></span></div>
+        <div><i data-icon="sunset"></i><span>Coucher<strong id="set"></strong></span></div>
+      </div>
+    </div>
+    <div id="cards"></div>
+    <footer><a href="#station" id="power"></a><span id="updated"></span></footer>
+  </section>
+  <section id="historique" hidden>
+    <div class="heading"><h1>Historique</h1><button id="csv" class="secondary"><i data-icon="download"></i>Exporter en CSV</button></div>
+    <div class="panel">
+      <div class="chartHead">
+        <select id="metric" aria-label="Mesure"></select>
+        <div class="period"><button>1 h</button><button>6 h</button><button class="active">24 h</button></div>
+      </div>
+      <div id="stats"></div><div id="plot"></div>
+      <p id="count"></p>
+    </div>
+  </section>
+  <section id="station" hidden>
+    <div class="heading"><h1>Station</h1><button class="primary settings"><i data-icon="settings"></i>Paramètres</button></div>
+    <a class="secondary" target="_blank" rel="noopener noreferrer" id="openScreen" hidden><i data-icon="expand"></i>Ouvrir l’écran public</a>
+    <div id="udpPanel" class="panel" hidden>
+      <h2>Flux UDP <span>50222</span></h2>
+      <p id="udpState"></p><div id="udpCounts"></div>
+      <p>Compteurs du récepteur depuis son lancement ou le changement de hub. Les simulations n’alimentent pas ces compteurs.</p>
+    </div>
+    <div class="panels"><div class="panel"><h2>Connexion</h2><dl id="connection"></dl></div>
+      <div class="panel"><h2>Sonde Tempest</h2><dl id="device"></dl></div></div>
+    <div class="panel"><h2>Derniers événements reçus</h2><dl id="events"></dl></div>
+  </section>
+</main>
+<dialog id="admin" aria-labelledby="adminTitle">
+  <form id="form">
+    <div class="heading"><h2 id="adminTitle">Paramètres de la station</h2><button class="close tool" type="button" aria-label="Fermer"><i data-icon="x"></i></button></div>
+    <div class="period tabs">
+      <button type="button" data-tab="network">Connexion</button>
+      <button type="button" data-tab="location">Lieu</button>
+      <button type="button" data-tab="design">Apparence</button>
+    </div>
+    <div id="network" class="tab">
+      <label>Source des mesures<select id="source"><option value="cloud">Compte Tempest · à distance</option><option value="udp">Réseau local · UDP</option></select></label>
+      <div id="remote">
+        <label>Jeton personnel Tempest<input id="token" type="password" placeholder="Coller le jeton ici" autocomplete="off" spellcheck="false"></label>
+        <p>Sur <a href="https://tempestwx.com/" target="_blank" rel="noopener noreferrer">tempestwx.com ↗</a>, ouvrez Settings → Data Authorizations → Create Token.</p>
+        <p>Seul Tempest reçoit votre jeton. Il reste dans cette session du navigateur. Fermez l’onglet pour l’effacer.</p>
+        <button id="find" type="button" class="secondary">Rechercher mes stations</button>
+        <button id="disconnect" type="button" class="secondary" hidden>Déconnecter ce compte</button>
+        <label id="pick" hidden>Station Tempest<select id="devices"></select></label>
+        <p id="found" role="status"></p>
+      </div>
+      <div id="local">
+        <div id="localFields">
+          <label>Adresse IPv4 du hub<input name="ip" inputmode="decimal" placeholder="Détection automatique"></label>
+          <p>Le hub diffuse en UDP sur le port 50222. L’adresse filtre les messages reçus sur le réseau local. Laissez ce champ vide pour détecter la première sonde.</p>
+          <p id="feedback"></p>
+          <label class="check"><input name="live_only" type="checkbox">Attendre la sonde sans afficher de démo</label>
+        </div>
+        <div id="fileHint" hidden>
+          <p>Pour recevoir les diffusions UDP, lancez Tempest.exe sur le réseau du hub. Ouvrez ensuite la page locale pour régler l’adresse IP.</p>
+          <a class="secondary" href="http://127.0.0.1:8787/#connexion">Ouvrir la page locale ↗</a>
+        </div>
+      </div>
+    </div>
+    <div id="location" class="tab" hidden>
+    <label>Nom du lieu<input name="name" maxlength="60" placeholder="Ma station"></label>
+    <div class="coords">
+      <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" placeholder="48,7225"></label>
+      <label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" placeholder="2,2624"></label>
+      <label>Altitude (m)<input name="alt" type="number" min="-500" max="9000" step="any" placeholder="Facultatif"></label>
+    </div>
+    <p>Sans coordonnées, les heures de lever et de coucher utilisent la position de la station Tempest ou, à défaut, la mosquée de Massy. Les heures suivent le fuseau du PC.</p>
+    <p>L’altitude permet d’estimer la pression au niveau de la mer.</p>
+    </div>
+    <div id="design" class="tab" hidden>
+      <label>Logo et icône de l’onglet<select name="logo"><option value="cmm">Conseil des Musulmans à Massy</option><option value="tempest">Tempest</option><option value="custom">Mon logo</option><option value="none">Sans logo</option></select></label>
+      <div id="logos"><img src="cmm.png" alt="CMM"><span></span></div>
+      <div class="importRow"><button class="secondary" type="button" id="importLogo">Importer un logo</button><button type="button" id="clearLogo">Retirer</button></div>
+      <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden>
+      <label>Arrière-plan à personnaliser<select id="photoFor"><option value="all">Tous les temps · fond commun</option></select></label>
+      <div class="art sample"></div>
+      <div class="importRow"><button class="secondary" type="button" id="importPhoto">Changer l’image</button><button type="button" id="resetPhoto">Réinitialiser</button></div>
+      <input type="file" id="photoFile" accept="image/png,image/jpeg,image/webp" hidden>
+      <p id="photoHint"></p>
+      <p>JPEG, PNG ou WebP. Préfère un panorama au format 3:1. Le fond commun remplace les illustrations par défaut. Une image par météo est prioritaire.</p>
+      <label class="check"><input type="checkbox" id="walkers">Afficher les fidèles le vendredi</label>
+      <details><summary>Décor de la console</summary>
+      <label>Affichage<select name="scene"><option value="auto">Automatique · météo locale et soleil</option></select></label>
+      <p>L’écran public suit toujours les mesures et la lumière du jour.</p></details>
+      <p id="pending" role="status"></p>
+    </div>
+    <label id="adminKey" hidden>Clé d’administration<input type="password" id="adminSecret" autocomplete="off" placeholder="Clé du serveur ou de la pile"></label>
+    <p id="readOnly" hidden>Réglages en lecture seule. Définissez METEO_ADMIN_KEY sur le serveur pour autoriser les modifications.</p>
+    <p id="error" role="alert"></p>
+    <div class="save"><button type="button" class="close secondary">Annuler</button><button class="primary">Enregistrer</button></div>
+  </form>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <div class="heading"><h2 id="detailTitle"></h2><button class="close tool" aria-label="Fermer"><i data-icon="x"></i></button></div>
+  <div id="readout"></div><dl id="extra"></dl><p id="note"></p>
+  <a class="primary" href="#historique" id="more"><i data-icon="chart"></i>Voir l’historique</a>
+</dialog>
+</body>
+</html>
