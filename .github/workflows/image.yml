@@ -30,6 +30,8 @@ jobs:
       - name: Tester la station et les pages
         id: test
         run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
           cargo test --locked
           for script in web/*.js; do node --check "$script"; done
           echo "version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')" >> "$GITHUB_OUTPUT"

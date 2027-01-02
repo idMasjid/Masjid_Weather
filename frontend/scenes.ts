@@ -1,11 +1,11 @@
 'use strict'
 // Chaque panorama utilise le même repère. Même sur mobile, les pas suivent l’allée.
 const landscape = (() => {
-  const canvas=document.getElementById('weather'), ctx=canvas.getContext('2d')
+  const canvas=document.getElementById('weather') as HTMLCanvasElement, ctx=canvas.getContext('2d')!
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const {sin,cos,PI}=Math, tau=2*PI
-  const hash=n=>Math.abs(sin(n*47.23+1)*5972.14)%1
-  const images={
+  const hash=(n:number)=>Math.abs(sin(n*47.23+1)*5972.14)%1
+  const images:Record<string,[string,number]>={
     fair:['massy',0], cloudy:['couvert',0], night:['aurores',0],
     'fair-night':['hiver',3], 'cloudy-night':['saisons',3]
   }
@@ -14,7 +14,7 @@ const landscape = (() => {
     ;['rain','storm','snow','fog'].forEach((k,i)=>images[k+period]=[series,i])
     ;['breezy','hail','clear'].forEach((k,i)=>images[k+period]=[season,i])
   }
-  function paint(el,scene,photo=''){
+  function paint(el:HTMLElement,scene:string,photo=''){
     el.style.backgroundImage=photo?'url("'+photo+'")':''
     el.style.backgroundSize=photo?'cover':''
     if(photo){el.dataset.sky='custom';el.style.backgroundPosition='center';return}
@@ -23,8 +23,8 @@ const landscape = (() => {
     el.style.backgroundPosition='center '+row*100/3+'%'
   }
   // Nuages en volume, calculés une seule fois.
-  function cloud(seed){
-    const c=document.createElement('canvas'), p=c.getContext('2d')
+  function cloud(seed:number){
+    const c=document.createElement('canvas'), p=c.getContext('2d')!
     c.width=320;c.height=110
     for(let i=0;i<130;i++){
       const x=hash(i+seed)*226+45, cone=1-Math.abs(x-160)/140
@@ -36,21 +36,21 @@ const landscape = (() => {
     return c
   }
   const clouds=[cloud(5),cloud(233)]
-  function ellipse(x,y,rx,ry,color){
+  function ellipse(x:number,y:number,rx:number,ry:number,color:string){
     ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,tau);ctx.fill()
   }
-  function line(x,y,a,b,w,color){
+  function line(x:number,y:number,a:number,b:number,w:number,color:string){
     ctx.lineWidth=w;ctx.lineCap='round';ctx.strokeStyle=color
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke()
   }
-  function halo(x,y,r,color){
+  function halo(x:number,y:number,r:number,color:string){
     const g=ctx.createRadialGradient(x,y,0,x,y,r)
     g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
     ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
   }
   // Petites silhouettes de dos puis de trois quarts à mesure que le chemin tourne.
   const outfits=['#fbecd3','#356584','#bf8265','#f4f4eb','#355660','#4a9297','#debd99','#f1e7d4','#6e5984']
-  function walkers(t,wet,ground){
+  function walkers(t:number,wet:boolean,ground:number){
     const crowd=outfits.map((color,i)=>({color,i,u:(t/35+[.02,.04,.16,.28,.31,.52,.65,.68,.87][i])%1}))
     for(const {color,i,u} of crowd.sort((a,b)=>b.u-a.u)){
       const side=[-1,1,0,1,-1,0,-1,1,0][i], turn=Math.min(1,u*2.7)
@@ -90,10 +90,10 @@ const landscape = (() => {
       ctx.restore()
     }
   }
-  let key='',scene,kind,night,friday,frame=0,last=0,visible=false,wind=0,solar=0,rain=0
-  function draw(t){
+  let key='',scene='fair',kind='fair',night=false,friday=false,frame=0,last=0,visible=false,wind=0,solar=0,rain=0
+  function draw(t:number){
     const snow=kind==='snow', hail=kind==='hail', storm=kind==='storm', wet=storm||kind==='rain'||hail
-    const base=images[scene][0], ground=({jour:280,soir:290,hiver:287,saisons:287})[base]||277
+    const base=images[scene][0], ground=({jour:280,soir:290,hiver:287,saisons:287} as Record<string,number>)[base]||277
     ctx.clearRect(0,0,1086,362)
     if(!night&&['clear','fair'].includes(kind)){
       const x=kind==='fair'?550:543, y=kind==='fair'?148:90
@@ -172,7 +172,7 @@ const landscape = (() => {
       ctx.fill(new Path2D('M-7 0Q-2 -6 7 0Q0 6 -7 0'));ctx.restore()
     }
   }
-  function loop(ms){
+  function loop(ms:number){
     if(ms-last>38){draw(ms/1000);last=ms}
     frame=requestAnimationFrame(loop)
   }
@@ -191,11 +191,11 @@ const landscape = (() => {
     ctx.setTransform(canvas.width/1086,0,0,canvas.height/362,0,0)
     sync()
   }).observe(canvas)
-  return {paint,show(id,jumua,speed,radiation,wetness,photo=''){
+  return {paint,show(id:string,jumua:boolean,speed:Sample,radiation:Sample|undefined,wetness:Sample|undefined,photo=''){
     wind=Math.min(100,speed||0);solar=Math.min(1,(radiation||0)/900);rain=Math.min(1,(wetness||0)*2)
     if(key===id+jumua+photo)return
     scene=id;kind=id.split('-')[0];night=id.includes('night');friday=jumua;key=id+jumua+photo
-    paint(canvas.parentElement,id,photo)
+    paint(canvas.parentElement!,id,photo)
     sync()
   }}
 })()

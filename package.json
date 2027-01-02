@@ -1,0 +1,12 @@
+{
+  "name": "masjid-weather",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "standalone": "npm run build && node src/page.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

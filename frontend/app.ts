@@ -1,20 +1,21 @@
 
 'use strict'
-let data, rows=[], preview='', demo=false, live=false, online=true, mode='', opened=7, hours=24, historyKey
-const values = k=>rows.map(r=>value(r,k)).filter(num)
-const current = ()=>rows.at(-1)||[]
-const age = ob=>ob?data.now-ob[0]:Infinity
+const errorText=(err:unknown)=>err instanceof Error?err.message:'Erreur inattendue'
+let data:LiveData, rows:Reading[]=[], preview='', demo=false, live=false, online=true, mode='', opened=7, hours=24, historyKey:string|null=null
+const values = (k:number)=>rows.map(r=>value(r,k)).filter(num)
+const current = ():Observation=>rows.at(-1)||[]
+const age = (ob?:Reading|null)=>ob?data.now-ob[0]:Infinity
 const standalone=!document.documentElement.dataset.service
 const localOnly=document.documentElement.dataset.service==='udp'
-const originalIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#316cef">'+document.querySelector('.original svg').innerHTML+'</svg>')
+const originalIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#316cef">'+document.querySelector<SVGElement>('.original svg')!.innerHTML+'</svg>')
 const cmmIcon=$('favicon').href
-let demoNight=false, autoScene='fair', fridayPreview=null
-const nightName={fair:'Crépuscule',clear:'Ciel étoilé',cloudy:'Nuit nuageuse',night:'Aurores boréales'}
-const fixedScene=id=>({sun:'fair',clouds:'cloudy',aurora:'night'})[id]||id
+let demoNight=false, autoScene='fair', fridayPreview:boolean|null=null
+const nightName:Record<string,string>={fair:'Crépuscule',clear:'Ciel étoilé',cloudy:'Nuit nuageuse',night:'Aurores boréales'}
+const fixedScene=(id?:string|null)=>id?({sun:'fair',clouds:'cloudy',aurora:'night'} as Record<string,string>)[id]||id:''
 const isFriday=()=>massyDay.format(date(data.now))==='Fri'
-const speedNow=r=>km(!demo&&age(data.station.wind)<15?data.station.wind[1]??r[2]:r[2])
+const speedNow=(r:Observation)=>km(!demo&&age(data.station.wind)<15?data.station.wind?.[1]??r[2]:r[2])
 
-function udpReport(s){
+function udpReport(s:Station){
   const packet=s.last_udp
   if(packet&&data.now-packet.at<180){
     if(s.config.ip&&s.config.ip!==packet.ip) return 'Un signal Tempest arrive de '+packet.ip+'. Vérifiez l’adresse du hub.'
@@ -24,10 +25,10 @@ function udpReport(s){
 }
 
 // Données fictives isolées du cache de la sonde.
-function simulate(scene,t){
+function simulate(scene:string,t:number):Reading[]{
   const wet=['rain','storm','hail','snow'].includes(scene)
-  const wind=({breezy:14,storm:11,clear:1.6,fog:.25,night:.75})[scene]??3.5
-  const sun=demoNight?0:({clear:1, fair:.64, breezy:.57, cloudy:.18, fog:.08, night:0})[scene]??.11
+  const wind=({breezy:14,storm:11,clear:1.6,fog:.25,night:.75} as Record<string,number>)[scene]??3.5
+  const sun=demoNight?0:({clear:1, fair:.64, breezy:.57, cloudy:.18, fog:.08, night:0} as Record<string,number>)[scene]??.11
   return Array.from({length:288},(_,i)=>{
     const x=(i-287)/287, f=Math.sin(x*6.28), glow=sun*Math.max(0,Math.cos(x*6.28)+.11*Math.sin(x*36))
     const speed=wind*(1+.37*Math.sin(x*47)+.25*Math.sin(x*200))
@@ -41,7 +42,7 @@ function simulate(scene,t){
   })
 }
 
-function weather(state,dark,cfg,r){
+function weather(state:string,dark:boolean,cfg:Config,r:Observation){
   const scene=['unknown','waiting'].includes(state)?(dark?'night':'fair'):state
   autoScene=picture(scene,dark)
   const fixed=fixedScene(cfg.scene)
@@ -60,37 +61,37 @@ function weather(state,dark,cfg,r){
 }
 
 // Le fichier autonome et les simulations n'ont pas le récapitulatif du serveur.
-function localStats(r,alt){
+function localStats(r:Observation,alt?:Sample):Stats{
   const previous=rows.find(row=>age(row)<=10800&&num(row[6]))
-  const plots={12:Array(48).fill(0)}
-  for(const row of rows)plots[47-Math.max(0,Math.floor(age(row)/1800))]+=row[12]||0
-  for(const k of [6,9]){
+  const plots:Stats['plots']={6:[],9:[],12:Array(48).fill(0)}
+  for(const row of rows)plots[12][47-Math.min(47,Math.max(0,Math.floor(age(row)/1800)))]+=row[12]||0
+  for(const k of [6,9] as const){
     const a=values(k),step=Math.ceil(a.length/20)
     plots[k]=a.filter((_,i)=>(a.length-1-i)%step===0)
   }
-  return {plots,rain24:sum(values(12)),strikes24:sum(values(15)),pressure:r[6]/(1-(alt||0)/44330)**5.255,
-    trend:num(r[6])&&previous&&previous[0]<r[0]?r[6]-previous[6]:null}
+  return {plots,rain24:sum(values(12)),strikes24:sum(values(15)),pressure:num(r[6])?r[6]/(1-(alt||0)/44330)**5.255:null,
+    trend:num(r[0])&&num(r[6])&&previous&&num(previous[6])&&previous[0]<r[0]?r[6]-previous[6]:null}
 }
-function render(changed){
+function render(changed:boolean){
   const r=current(), cfg=data.station.config, now=date(data.now)
   const [rise,set]=sunlight(now,cfg.lat??cloud?.device.lat??48.722524,cfg.lon??cloud?.device.lon??2.262371)
-  const dark=demo?demoNight:rise!=null?data.now<rise||data.now>=set:r[9]===0&&r[11]===0
+  const dark=demo?demoNight:rise!=null&&set!=null?data.now<rise||data.now>=set:r[9]===0&&r[11]===0
   const state=demo?preview||'fair':conditions(r,dark,speedNow(r),age(data.station.strike)<600,age(data.station.rain)<60)
   weather(state,dark,cfg,r)
   const logo=cfg.logo||'cmm', custom=imageFor(cfg,'logo')
   const fav=logo==='tempest'?originalIcon:logo==='custom'?custom:logo==='none'?'data:,':cmmIcon
   if($('favicon').getAttribute('href')!==fav)$('favicon').href=fav
   document.body.classList.toggle('tempest',logo==='tempest')
-  const brand=document.querySelector('.brand')
+  const brand=document.querySelector<HTMLElement>('.brand')!
   brand.hidden=logo==='none'
   brand.classList.toggle('uploaded',logo==='custom')
-  const img=brand.querySelector('.cmm'), src=logo==='custom'?custom:cmmIcon
+  const img=brand.querySelector<HTMLImageElement>('.cmm')!, src=logo==='custom'?custom:cmmIcon
   if(img.getAttribute('src')!==src)img.src=src
   img.alt=cfg.name||'Station météo'
   document.title='Météo · '+img.alt
   if(data.public_port)$('project').href='http://'+location.hostname+':'+data.public_port+'/'
   $('start').hidden=!!r.length
-  $('temp').hidden=document.querySelector('.summary').hidden=!r.length
+  $('temp').hidden=document.querySelector<HTMLElement>('.summary')!.hidden=!r.length
   $('mode').className=demo?'demo':live?'live':''
   $('status').textContent=demo?'Mode démo':live?'En direct':r.length?'Hors ligne':'En attente'
   $('message').textContent=demo?(standalone&&!cloud?'Données simulées. Connectez votre station Tempest pour voir les relevés.':''):
@@ -111,18 +112,18 @@ function render(changed){
   drawCards(r,stats,!demo&&age(data.station.wind)<15?data.station.wind:null,
     !demo&&age(data.station.strike)<600?data.station.strike:null,mode,!demo&&!live)
   $('power').innerHTML=icon('battery')+'Batterie '+unit(r[16]??(!demo?data.station.device?.voltage:null),'V',2)
-  $('updated').textContent=demo?'Données simulées':r.length?'Dernier relevé à '+clock(r[0]):'Pas encore de relevé'
+  $('updated').textContent=demo?'Données simulées':num(r[0])?'Dernier relevé à '+clock(r[0]):'Pas encore de relevé'
   if(!$('station').hidden) diagnostics()
   if($('detail').open) detail(opened)
   if(changed&&!$('historique').hidden) chart()
 }
 
-function details(id,labels){
+function details(id:string,labels:Record<string,string|number|null|undefined>){
   $(id).replaceChildren()
   for (const [label,text] of Object.entries(labels)){
     const dt=document.createElement('dt'),dd=document.createElement('dd')
     dt.textContent=label
-    dd.textContent=text??'—'
+    dd.textContent=String(text??'—')
     $(id).append(dt,dd)
   }
 }
@@ -153,23 +154,23 @@ function diagnostics(){
   details('events',{'Début de pluie':stamp(s.rain?.[0]),'Dernier éclair':stamp(s.strike?.[0]),'Distance':unit(s.strike?.[1],'km'),'Énergie brute':s.strike?.[2],
     'Vent instantané':s.wind?`${unit(km(s.wind[1]),'km/h',1)} · ${compass(s.wind[2])} · ${clock(s.wind[0])}`:null})
 }
-function detail(k){
+function detail(k:number){
   opened=k
   const r=current(),[name,,u,d]=metrics[k],alt=data.station.config.alt
-  const a=values(k), measure=v=>unit(v,u,d)
-  const extra={
+  const a=values(k), measure=(v:unknown)=>unit(v,u,d)
+  const extra:Record<number,Record<string,Sample|string|undefined>>={
     2:{'Vent moyen':measure(km(r[2])),'Direction moyenne':compass(r[4]),'Rafales':measure(km(r[3])),'Accalmie':measure(km(r[1])),'Échantillonnage':unit(r[5],'s')},
     6:{'Au niveau de la mer':alt==null?'Altitude à renseigner':num(r[6])?measure(r[6]/(1-alt/44330)**5.255):'—'},
     7:{'Ressenti':measure(derived(r).felt),'Point de rosée':measure(derived(r).dew)},
     8:{'Point de rosée':unit(derived(r).dew,'°C',1)},
-    12:{'Type':mode==='snow'?'Neige simulée':['Aucune','Pluie','Grêle','Pluie et grêle'][r[13]],'Sur le dernier relevé':measure(r[12]),'Cumul sur 24 h':measure(sum(a))},
+    12:{'Type':mode==='snow'?'Neige simulée':['Aucune','Pluie','Grêle','Pluie et grêle'][r[13]??-1],'Sur le dernier relevé':measure(r[12]),'Cumul sur 24 h':measure(sum(a))},
     15:{'Impacts sur 24 h':sum(a),'Sur le dernier relevé':r[15],'Distance moyenne des impacts':unit(value(r,14),'km')}
   }
   $('detailTitle').textContent=name
   $('readout').textContent=k===7?measure(r[k]):$('v'+k).textContent
   const stats=a.length&&!([12,15].includes(k))?{'Minimum sur 24 h':measure(Math.min(...a)),'Maximum sur 24 h':measure(Math.max(...a))}:{}
   details('extra',{...(k===7?{}:{'Niveau':$('l'+k).textContent}),...extra[k],...stats,'Dernier relevé':stamp(r[0])})
-  const notes={7:'Le ressenti est estimé à partir du vent, de la température et de l’humidité. L’état du ciel est une estimation locale.',
+  const notes:Record<number,string>={7:'Le ressenti est estimé à partir du vent, de la température et de l’humidité. L’état du ciel est une estimation locale.',
     8:'Repères visuels pour l’humidité relative extérieure. La plage modérée va de 40 à 64 %.',
     12:'Le chiffre indique le cumul des dernières 24 h. L’animation montre le dernier intervalle de mesure.',
     15:'Le compteur cumule les impacts sur 24 h. L’éclair s’anime si le dernier relevé indique un impact ou si un événement de foudre vient d’arriver.',
@@ -181,25 +182,25 @@ function detail(k){
 
 // Historique local, sans interpolation des périodes de déconnexion.
 $('metric').innerHTML=Object.entries(metrics).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join('')
-$('metric').value=7
+$('metric').value='7'
 function chart(){
   const k=+$('metric').value,[,,u,d]=metrics[k], t=data.now-hours*3600
-  const samples=rows.filter(r=>r[0]>=t&&num(value(r,k))), a=samples.map(r=>value(r,k))
+  const samples=rows.filter(r=>r[0]>=t&&num(value(r,k))), a=samples.map(r=>value(r,k)).filter(num)
   const lo=Math.min(...a), hi=Math.max(...a), span=hi-lo||1
-  const stats=k===4?[['Dernière direction',a.at(-1)]]:[['Minimum',lo],['Moyenne',sum(a)/a.length],['Maximum',hi]]
+  const stats=k===4?[['Dernière direction',a.at(-1)]]:[['Minimum',lo],['Moyenne',(sum(a)??0)/a.length],['Maximum',hi]]
   $('stats').innerHTML=a.length?stats.map(([label,v])=>
     `<span>${label}<strong>${unit(v,u,d)}</strong></span>`).join(''):''
   $('csv').disabled=!a.length
   $('count').textContent=(demo?'Simulation · ':'')+a.length+' relevé'+(a.length===1?'':'s')+' sur '+hours+' h'
   if(!a.length){$('plot').textContent='Aucune mesure disponible pour cette période.';return}
-  const x=r=>Math.min(1000,(r[0]-t)*1000/(hours*3600)), y=v=>hi===lo?115:220-210*(v-lo)/span
+  const x=(r:Reading)=>Math.min(1000,(r[0]-t)*1000/(hours*3600)), y=(v:number)=>hi===lo?115:220-210*(v-lo)/span
   const line=samples.map((r,i)=>(!i||r[0]-samples[i-1][0]>90*(r[17]||1)?'M':'L')+x(r)+' '+y(a[i])).join('')
   $('plot').innerHTML=`<svg viewBox="0 0 1000 230" preserveAspectRatio="none">
     ${list(5,i=>`<path d="M0 ${10+52.5*i}h1000" stroke="var(--line)" stroke-dasharray="4 4"/>`)}
     <path d="${line}" fill="none" stroke="var(--blue)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
     ${samples.map((r,i)=>`<circle cx="${x(r)}" cy="${y(a[i])}" r="${a.length<70?4:1.6}" fill="var(--blue)"/>`).join('')}</svg>
     <div>${list(5,i=>`<span>${clock(t+i*hours*900)}</span>`)}</div><output hidden></output>`
-  const out=$('plot').querySelector('output')
+  const out=$('plot').querySelector<HTMLElement>('output')!!
   $('plot').onpointermove=e=>{
     const f=(e.clientX-$('plot').getBoundingClientRect().left)/$('plot').clientWidth
     const nearest=samples.reduce((p,r)=>Math.abs(x(r)-f*1000)<Math.abs(x(p)-f*1000)?r:p)
@@ -220,20 +221,20 @@ function chart(){
 $('metric').onchange=chart
 all('.chartHead .period button').forEach(b=>b.onclick=()=>{
   all('.chartHead .period button').forEach(el=>el.classList.toggle('active',el===b))
-  hours=parseInt(b.textContent);chart()
+  hours=parseInt(b.textContent||'24');chart()
 })
 for (const k of [...cards,7]) $(k===7?'temp':'c'+k).onclick=()=>{detail(k);$('detail').showModal()}
-$('more').onclick=()=>{$('metric').value=opened;$('detail').close()}
+$('more').onclick=()=>{$('metric').value=String(opened);$('detail').close()}
 function navigate(){
   const page=['#station','#historique'].includes(location.hash)?location.hash:'#accueil'
-  all('nav a').forEach(a=>a.classList.toggle('active',a.hash===page))
+  all<HTMLAnchorElement>('nav a').forEach(a=>a.classList.toggle('active',a.hash===page))
   all('main section').forEach(s=>s.hidden='#'+s.id!==page)
   if(data) render(true)
   window.scrollTo(0,0)
 }
 window.onhashchange=navigate
 navigate()
-function theme(dark){
+function theme(dark:boolean){
   document.body.classList.toggle('dark',dark)
   $('theme').innerHTML=icon(dark?'sun':'moon')
   $('theme').title=dark?'Mode clair':'Mode sombre'
@@ -245,10 +246,11 @@ $('theme').onclick=()=>theme(localStorage.theme!=='dark')
 
 // Accès direct au compte du propriétaire. Le jeton ne passe jamais par le serveur local.
 const epoch=()=>Math.floor(Date.now()/1000)
-let cloud=null, devices=[]
-async function tempest(token,path,params={}){
+let cloud:RemoteSession|null=null, devices:RemoteDevice[]=[]
+async function tempest(token:string,path:string,params:Record<string,number>={}):Promise<RemoteReply>{
   const url=new URL('https://swd.weatherflow.com/swd/rest/'+path)
-  url.search=new URLSearchParams({...params,token})
+  url.searchParams.set('token',token)
+  for(const [key,n] of Object.entries(params))url.searchParams.set(key,String(n))
   let res
   try{
     res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(12000)})
@@ -259,14 +261,14 @@ async function tempest(token,path,params={}){
   if(!res.ok||!reply||code>0) throw Error('Tempest ne peut pas fournir les données demandées. Vérifiez le compte et la station.')
   return reply
 }
-function merge(c,samples){
-  const result=new Map()
+function merge(c:RemoteSession,samples?:Reading[]){
+  const result=new Map<number,Reading>()
   for(const r of c.rows.concat(samples||[])){
-    if(Array.isArray(r)&&r.length>=18&&r[0]>epoch()-86400&&r[0]<=epoch()+120&&r.slice(0,18).every(v=>v==null||num(v))) result.set(r[0],r.slice(0,18))
+    if(Array.isArray(r)&&r.length>=18&&r[0]>epoch()-86400&&r[0]<=epoch()+120&&r.slice(0,18).every(v=>v==null||num(v))) result.set(r[0],r.slice(0,18) as Reading)
   }
   c.rows=[...result.values()].sort((a,b)=>a[0]-b[0])
 }
-async function synchronize(c){
+async function synchronize(c:RemoteSession){
   if(c!==cloud||c.busy)return
   c.busy=true
   try{
@@ -274,15 +276,15 @@ async function synchronize(c){
     const reply=await tempest(c.token,'observations/device/'+c.device.id,{time_start:Math.min(start,end-180),time_end:end})
     merge(c,reply.obs)
     c.station.error=c.rows.length?'':'Ce compte ne contient aucun relevé récent de cette sonde. Vérifiez le hub dans Tempest.'
-  }catch(err){c.station.error=err.message}
+  }catch(err){c.station.error=errorText(err)}
   finally{c.busy=false;if(c===cloud)refresh()}
 }
-function subscribe(c){
+function subscribe(c:RemoteSession){
   const ws=c.socket=new WebSocket('wss://ws.weatherflow.com/swd/data?token='+encodeURIComponent(c.token))
   ws.onopen=()=>['listen_start','listen_rapid_start'].forEach((type,i)=>ws.send(JSON.stringify({type,device_id:c.device.id,id:'massy'+i})))
   ws.onmessage=e=>{
     if(c!==cloud)return
-    let msg
+    let msg:Message
     try{msg=JSON.parse(e.data)}catch{return}
     if(msg.device_id!==c.device.id)return
     if(msg.type==='obs_st'){merge(c,msg.obs);c.station.error=''}
@@ -294,14 +296,15 @@ function subscribe(c){
   }
   ws.onclose=()=>{if(c===cloud)c.retry=setTimeout(()=>subscribe(c),60000)}
 }
-function useAccount(account){
+function useAccount(account:Account|null){
   const previous=cloud
   cloud=null
   if(previous){clearTimeout(previous.retry);clearInterval(previous.timer);previous.socket?.close()}
   sessionStorage.removeItem('tempestAccount')
   if(!account)return
   sessionStorage.tempestAccount=JSON.stringify(account)
-  const c=cloud={...account,rows:[],station:{device:{firmware_revision:account.device.version}}}
+  const c:RemoteSession={...account,rows:[],station:{device:{firmware_revision:account.device.version}}}
+  cloud=c
   synchronize(c)
   c.timer=setInterval(()=>synchronize(c),60000)
   subscribe(c)
@@ -317,25 +320,25 @@ async function findStations(){
     devices=(stations||[]).flatMap(s=>(s.devices||[]).filter(d=>
       (d.device_type==='ST'||d.serial_number?.startsWith('ST-'))&&Number.isInteger(d.device_id)
     ).map(d=>({name:s.name||s.public_name||'Station '+s.station_id,id:d.device_id,serial:d.serial_number,
-      lat:s.latitude,lon:s.longitude,version:d.firmware_revision,hub:s.devices.find(x=>x.device_type==='HB')?.serial_number})))
+      lat:s.latitude,lon:s.longitude,version:d.firmware_revision,hub:s.devices?.find(x=>x.device_type==='HB')?.serial_number})))
     if(!devices.length)throw Error('Aucune sonde Tempest ST associée à ce compte.')
-    $('devices').replaceChildren(...devices.map(d=>new Option(d.name+' · '+d.serial,d.id)))
+    $('devices').replaceChildren(...devices.map(d=>new Option(d.name+' · '+d.serial,String(d.id))))
     if(devices.length>1)$('devices').selectedIndex=-1
     $('pick').hidden=false
     $('found').textContent=devices.length===1?'Station trouvée. Enregistrez pour vous connecter.':'Choisissez la station à afficher.'
   }finally{$('find').disabled=false;if(!devices.length)$('found').textContent=''}
 }
 
-const form=$('form'), field=k=>form.elements.namedItem(k)
+const form=$('form'), field=<K extends string>(k:K)=>form.elements.namedItem(k) as K extends 'scene'|'logo'?HTMLSelectElement:HTMLInputElement
 if(localOnly){
-  $('source').querySelector('[value=cloud]').remove()
-  document.querySelector('#start .settings').textContent='Réglages du hub'
+  $('source').querySelector<HTMLElement>('[value=cloud]')!.remove()
+  document.querySelector<HTMLElement>('#start .settings')!.textContent='Réglages du hub'
 }
-function tab(id){
+function tab(id:string){
   all('.tab').forEach(section=>section.hidden=section.id!==id)
   all('[data-tab]').forEach(btn=>btn.classList.toggle('active',btn.dataset.tab===id))
 }
-all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab))
+all('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab!))
 field('ip').oninput=()=>{
   field('live_only').disabled=!!field('ip').value.trim()
   if(field('live_only').disabled) field('live_only').checked=true
@@ -347,11 +350,11 @@ $('source').onchange=()=>{
   $('fileHint').hidden=!standalone
   $('error').textContent=''
 }
-$('logos').lastElementChild.replaceWith(document.querySelector('.original').cloneNode(true))
-let staged={},editorMedia={}
+$('logos').lastElementChild!.replaceWith(document.querySelector<HTMLElement>('.original')!.cloneNode(true))
+let staged:Record<string,string|null>={},editorMedia:MediaMap={}
 field('logo').onchange=()=>{
-  const logo=field('logo').value, img=document.querySelector('#logos img')
-  document.querySelector('#logos .original').hidden=logo!=='tempest'
+  const logo=field('logo').value, img=document.querySelector<HTMLImageElement>('#logos img')!
+  document.querySelector<HTMLElement>('#logos .original')!.hidden=logo!=='tempest'
   img.hidden=logo!=='cmm'&&!(logo==='custom'&&editorMedia.logo)
   img.src=logo==='custom'&&editorMedia.logo?imageFor({media:editorMedia},'logo'):cmmIcon
   img.alt='Logo sélectionné'
@@ -361,19 +364,19 @@ field('logo').onchange=()=>{
 function previewPhoto(){
   const slot=$('photoFor').value, common=slot==='all'
   const src=imageFor({media:editorMedia},slot,true)
-  landscape.paint(document.querySelector('.sample'),common?autoScene:slot,src)
+  landscape.paint(document.querySelector<HTMLElement>('.sample')!,common?autoScene:slot,src)
   $('resetPhoto').hidden=!editorMedia[slot]
   $('photoHint').textContent=editorMedia[slot]?'Image personnalisée':src?'Fond commun':'Illustration d’origine'
   $('pending').textContent=Object.keys(staged).length?'Clique sur Enregistrer pour appliquer les changements aux écrans.':''
   for(const opt of $('photoFor').options){
-    opt.textContent=opt.textContent.replace(/ ✓$/,'')+(editorMedia[opt.value]?' ✓':'')
+    opt.textContent=(opt.textContent||'').replace(/ ✓$/,'')+(editorMedia[opt.value]?' ✓':'')
   }
 }
-function stage(slot,url){
+function stage(slot:string,url:string|null){
   staged[slot]=url;editorMedia[slot]=url
   if(slot==='logo'){
     field('logo').value=url?'custom':'none'
-    field('logo').onchange()
+    field('logo').dispatchEvent(new Event('change'))
   }
   previewPhoto()
 }
@@ -383,10 +386,10 @@ $('clearLogo').onclick=()=>stage('logo',null)
 $('resetPhoto').onclick=()=>stage($('photoFor').value,null)
 $('photoFor').onchange=previewPhoto
 for(const input of [$('logoFile'),$('photoFile')])input.onchange=async()=>{
-  const file=input.files[0]
+  const file=input.files?.[0]
   if(!file)return
   const logo=input===$('logoFile'), slot=logo?'logo':$('photoFor').value
-  const submit=form.querySelector('.primary'), session=staged
+  const submit=form.querySelector<HTMLButtonElement>('.primary')!, session=staged
   input.value='';$('error').textContent='';submit.disabled=true
   try{
     if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>16*1024*1024)
@@ -394,12 +397,12 @@ for(const input of [$('logoFile'),$('photoFile')])input.onchange=async()=>{
     const bitmap=await createImageBitmap(file)
     const canvas=document.createElement('canvas'), scale=Math.min(1,(logo?780:2400)/bitmap.width,(logo?480:1400)/bitmap.height)
     canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
+    canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
     const result=canvas.toDataURL('image/webp',.9)
     if(!result.startsWith('data:image/webp;'))throw Error('Ce navigateur ne prend pas en charge l’import WebP. Utilisez Chrome ou Edge.')
     if(result.length>4*1024*1024)throw Error('Image trop lourde après compression.')
     if(session===staged&&$('admin').open)stage(slot,result)
-  }catch(e){$('error').textContent=e.message}
+  }catch(e){$('error').textContent=errorText(e)}
   finally{submit.disabled=false}
 }
 for(const dark of [false,true]){
@@ -420,28 +423,28 @@ $('token').oninput=()=>{
   devices=[];$('pick').hidden=true;$('found').textContent=$('error').textContent=''
 }
 $('find').onclick=async()=>{
-  $('token').oninput()
-  try{await findStations()}catch(err){$('error').textContent=err.message}
+  $('token').dispatchEvent(new Event('input'))
+  try{await findStations()}catch(err){$('error').textContent=errorText(err)}
 }
 function settings(section='network',preferCloud=false){
   if(!data)return
   const cfg=data.station.config
-  for(const k of ['name','ip','lat','lon','alt']) field(k).value=cfg[k]??''
+  for(const k of ['name','ip','lat','lon','alt'] as const) field(k).value=String(cfg[k]??'')
   field('live_only').checked=cfg.live_only||!!cfg.ip
-  field('ip').oninput()
+  field('ip').dispatchEvent(new Event('input'))
   staged={};editorMedia={...cfg.media}
   $('walkers').checked=!cfg.hide_friday
   $('photoFor').value='all'
-  field('logo').value=cfg.logo||'cmm';field('logo').onchange()
+  field('logo').value=cfg.logo||'cmm';field('logo').dispatchEvent(new Event('change'))
   previewPhoto()
-  field('scene').value=fixedScene(cfg.scene)||'auto';field('scene').onchange()
+  field('scene').value=fixedScene(cfg.scene)||'auto';field('scene').dispatchEvent(new Event('change'))
   $('token').value=cloud?.token||''
-  $('token').oninput()
+  $('token').dispatchEvent(new Event('input'))
   $('source').value=!localOnly&&(cloud||standalone||preferCloud)?'cloud':'udp'
-  $('source').onchange()
-  $('adminKey').hidden=!localOnly||data.readonly
+  $('source').dispatchEvent(new Event('change'))
+  $('adminKey').hidden=!localOnly||!!data.readonly
   $('readOnly').hidden=!localOnly||!data.readonly
-  form.querySelector('.primary').hidden=localOnly&&data.readonly
+  form.querySelector<HTMLButtonElement>('.primary')!.hidden=localOnly&&!!data.readonly
   $('feedback').textContent=cloud?'Revenez au mode local pour vérifier la réception UDP.':live?'Réception des relevés active.':udpReport(data.station)
   if(cloud)$('found').textContent='Connecté à '+cloud.device.name+' · '+cloud.device.serial
   $('disconnect').hidden=!cloud
@@ -454,25 +457,27 @@ $('disconnect').onclick=()=>{
   useAccount(null);$('admin').close();historyKey=null;preview='sensor';refresh()
 }
 $('admin').onclose=()=>{$('adminSecret').value=$('token').value='';devices=[]}
-all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close())
-all('dialog').forEach(d=>d.onclick=e=>{
+all('.close').forEach(b=>b.onclick=()=>b.closest('dialog')!.close())
+all<HTMLDialogElement>('dialog').forEach(d=>d.onclick=e=>{
   const {left,right,top,bottom}=d.getBoundingClientRect()
   if(e.target===d&&(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)) d.close()
 })
 form.addEventListener('invalid',()=>tab('location'),true)
 form.onsubmit=async e=>{
   e.preventDefault()
-  const cfg=Object.fromEntries(new FormData(form))
-  cfg.name=cfg.name.trim();cfg.ip=cfg.ip.trim()
-  for(const k of ['lat','lon','alt']) cfg[k]=cfg[k]===''?null:Number(cfg[k])
-  cfg.live_only=field('live_only').checked||!!cfg.ip
-  const fail=(id,msg)=>{tab(id);$('error').textContent=msg}
+  const ip=field('ip').value.trim()
+  const cfg:Config={
+    name:field('name').value.trim(),ip,live_only:field('live_only').checked||!!ip,
+    logo:field('logo').value,scene:field('scene').value
+  }
+  for(const k of ['lat','lon','alt'] as const) cfg[k]=field(k).value===''?null:field(k).valueAsNumber
+  const fail=(id:string,msg:string)=>{tab(id);$('error').textContent=msg}
   if((cfg.lat==null)!==(cfg.lon==null))return fail('location','Renseignez la latitude et la longitude ensemble.')
   const token=$('token').value.trim(), remote=$('source').value==='cloud'
-  const submit=form.querySelector('.primary')
+  const submit=form.querySelector<HTMLButtonElement>('.primary')!
   submit.disabled=true;$('error').textContent=''
   try{
-    let account=null
+    let account:Account|null=null
     if(remote&&token){
       if(!devices.length&&token!==cloud?.token)await findStations()
       if(!$('admin').open||token!==$('token').value.trim())return
@@ -488,7 +493,7 @@ form.onsubmit=async e=>{
       localStorage.massyConfig=JSON.stringify(cfg)
     }else{
       cfg.uploads=staged
-      const headers={'Content-Type':'application/json'}
+      const headers:Record<string,string>={'Content-Type':'application/json'}
       if(localOnly)headers['X-Meteo-Admin']=$('adminSecret').value
       const res=await fetch('/api/config',{method:'POST',headers,body:JSON.stringify(cfg)})
       if(res.status===413)return fail('design','Les images sont trop lourdes. Enregistrez-les en plusieurs fois.')
@@ -501,7 +506,7 @@ form.onsubmit=async e=>{
     if(account||!$('network').hidden)preview=''
     fridayPreview=null
     historyKey=null;refresh()
-  }catch(err){fail('network',err.message)}
+  }catch(err){fail('network',errorText(err))}
   finally{submit.disabled=false}
 }
 function showChoices(){
@@ -525,7 +530,7 @@ $('friday').onchange=()=>{
   refresh()
 }
 $('choices').onclick=e=>{
-  const id=e.target.closest('button')?.dataset.scene
+  const id=e.target instanceof Element&&e.target.closest('button')?.dataset.scene
   if(!id)return
   preview=id
   $('sources').hidePopover();refresh()
@@ -536,7 +541,7 @@ $('connect').onclick=()=>{
   if(standalone&&!cloud)settings()
 }
 let request=0
-async function get(path){
+async function get<K extends 'live'|'history'>(path:K):Promise<K extends 'live'?LiveData:Reading[]>{
   const res=await fetch('/api/'+path,{signal:AbortSignal.timeout(4500)})
   if(!res.ok) throw Error()
   return res.json()
@@ -544,14 +549,14 @@ async function get(path){
 async function refresh(){
   const ticket=++request
   try{
-    const local=standalone?{now:epoch(),station:{config:JSON.parse(localStorage.massyConfig||'null')||{name:'Masjid Massy',ip:'',live_only:false}}}:await get('live')
-    const next=cloud?{now:epoch(),serial:cloud.device.serial,hub:cloud.device.hub,obs:cloud.rows.at(-1),station:{...cloud.station,config:local.station.config}}:local
+    const local:LiveData=standalone?{now:epoch(),station:{config:JSON.parse(localStorage.massyConfig||'null')||{name:'Masjid Massy',ip:'',live_only:false}}}:await get('live')
+    const next:LiveData=cloud?{now:epoch(),serial:cloud.device.serial,hub:cloud.device.hub,obs:cloud.rows.at(-1),station:{...cloud.station,config:local.station.config}}:local
     const fake=preview?preview!=='sensor':!cloud&&!next.obs&&!next.station.config.live_only&&!next.ip
     const key=fake?(preview||'fair')+demoNight+Math.floor(next.now/60):next.serial+'-'+next.obs?.[0]+'-'+(cloud?.rows.length??'udp')
     const reload=key!==historyKey
-    const readings=!reload?rows:fake?simulate(preview||'fair',next.now):cloud?cloud.rows:next.obs?await get('history'):[]
+    const readings:Reading[]=!reload?rows:fake?simulate(preview||'fair',next.now):cloud?cloud.rows:next.obs?await get('history'):[]
     if(ticket!==request)return
-    const changed=reload||next.now-rows[0]?.[0]>=86400
+    const changed=reload||next.now-(rows[0]?.[0]??next.now)>=86400
     online=true;data=next;rows=changed?readings.filter(r=>age(r)<86400):readings;historyKey=key;demo=fake
     live=!!next.obs&&age(next.obs)<=Math.max(180,(next.obs[17]||1)*150)
     render(changed)

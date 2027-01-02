@@ -15,7 +15,7 @@ Tableau météo local pour station Tempest et écrans d’affichage dynamique. L
 
 ## Installer Masjid Weather
 
-Choisissez **une seule méthode par serveur Linux**. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable). Les trois utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.4.0`.
+Choisissez **une seule méthode par serveur Linux**. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable). Les trois utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.5.0`.
 
 | Vous disposez de… | Procédure |
 | --- | --- |
@@ -48,12 +48,12 @@ La publication sur GitHub met l’image à disposition dans le registre `ghcr.io
 | Compose path | `Portainer/stack-github.yml` |
 | Authentication du dépôt public | Désactivée |
 
-4. Dans **Environment variables**, ajoutez `METEO_ADMIN_KEY` avec une valeur longue, aléatoire et privée. Pour sélectionner un hub précis, ajoutez `TEMPEST_HUB_IP` avec son adresse IPv4. Laissez cette variable vide pour la détection automatique. Sans `METEO_ADMIN_KEY`, les réglages restent en lecture seule. La version par défaut est `1.4.0`.
+4. Dans **Environment variables**, ajoutez `METEO_ADMIN_KEY` avec une valeur longue, aléatoire et privée. Pour sélectionner un hub précis, ajoutez `TEMPEST_HUB_IP` avec son adresse IPv4. Laissez cette variable vide pour la détection automatique. Sans `METEO_ADMIN_KEY`, les réglages restent en lecture seule. La version par défaut est `1.5.0`.
 5. Cliquez sur **Deploy the stack**. Dans **Containers**, recherchez le service `meteo`, généralement nommé `masjid-weather-meteo-1`. Dans **Images**, cherchez `masjid_weather` avec un trait de soulignement. [Vérifiez les deux pages](#verification).
 
 **Autre possibilité** — Dans **Stacks → Add stack → Web editor**, collez le contenu du [fichier de pile](https://raw.githubusercontent.com/idMasjid/Masjid_Weather/main/Portainer/stack-github.yml), puis suivez les étapes 4 et 5.
 
-Pour tester uniquement le téléchargement, ouvrez **Images → Advanced mode**, entrez `ghcr.io/idmasjid/masjid_weather:1.4.0` puis cliquez sur **Pull the image**. Cette opération ajoute uniquement l’image à l’environnement sélectionné. [Documentation sur les images](https://docs.portainer.io/user/docker/images/pull) · [Création d’une pile](https://docs.portainer.io/user/docker/stacks/add)
+Pour tester uniquement le téléchargement, ouvrez **Images → Advanced mode**, entrez `ghcr.io/idmasjid/masjid_weather:1.5.0` puis cliquez sur **Pull the image**. Cette opération ajoute uniquement l’image à l’environnement sélectionné. [Documentation sur les images](https://docs.portainer.io/user/docker/images/pull) · [Création d’une pile](https://docs.portainer.io/user/docker/stacks/add)
 
 <a id="preparation"></a>
 
@@ -91,13 +91,13 @@ Après la [préparation du serveur](#preparation), démarrez un conteneur autono
 
 ```sh
 cd /opt/masjid-weather
-docker pull ghcr.io/idmasjid/masjid_weather:1.4.0
+docker pull ghcr.io/idmasjid/masjid_weather:1.5.0
 docker run -d --name masjid-weather \
   --network host --restart unless-stopped --init \
   --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --env-file .env \
   --mount type=volume,source=masjid-weather-data,target=/data \
-  ghcr.io/idmasjid/masjid_weather:1.4.0
+  ghcr.io/idmasjid/masjid_weather:1.5.0
 docker ps -a --filter name=masjid-weather
 docker logs --tail 30 masjid-weather
 ```
@@ -117,7 +117,7 @@ docker compose ps -a
 docker compose logs --tail 30 meteo
 ```
 
-Pour arrêter et reprendre la collecte, utilisez `docker compose stop` puis `docker compose start`. Pour mettre à jour, renseignez le numéro publié dans `METEO_TAG` dans le fichier `.env`, par exemple `METEO_TAG=1.4.0`, puis exécutez `docker compose up -d` dans le même dossier. Le fichier demande le téléchargement de l’image à chaque déploiement. Conservez le dossier et le volume. Évitez `docker compose down -v`, qui supprimerait le volume de données. [Référence Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
+Pour arrêter et reprendre la collecte, utilisez `docker compose stop` puis `docker compose start`. Pour mettre à jour, renseignez le numéro publié dans `METEO_TAG` dans le fichier `.env`, par exemple `METEO_TAG=1.5.0`, puis exécutez `docker compose up -d` dans le même dossier. Le fichier demande le téléchargement de l’image à chaque déploiement. Conservez le dossier et le volume. Évitez `docker compose down -v`, qui supprimerait le volume de données. [Référence Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 <a id="verification"></a>
 
@@ -150,7 +150,7 @@ docker volume ls --format '{{.Name}}' | grep -Ei 'mesures|masjid|meteo|tempest|w
 | L’image seule est présente | Déployez la pile ou lancez le conteneur selon une seule des méthodes ci-dessus. |
 | Aucune entrée météo | Vérifiez d’abord l’hôte, les piles et le service Alpine natif, puis lancez une première installation si nécessaire. |
 | `Exited` ou `Restarting` | Consultez **Containers → Logs** ou `docker logs --tail 50 NOM_DU_CONTENEUR`. Sur Alpine, utilisez `netstat -ln` pour vérifier si les ports 8787, 8788 ou 50222 sont déjà occupés. |
-| Échec du téléchargement | Testez `docker pull ghcr.io/idmasjid/masjid_weather:1.4.0` sur cet hôte. Vérifiez la résolution DNS et la sortie HTTPS vers GitHub. En cas de refus d’accès, consultez le [guide du registre](Portainer/MISE-A-JOUR.md). |
+| Échec du téléchargement | Testez `docker pull ghcr.io/idmasjid/masjid_weather:1.5.0` sur cet hôte. Vérifiez la résolution DNS et la sortie HTTPS vers GitHub. En cas de refus d’accès, consultez le [guide du registre](Portainer/MISE-A-JOUR.md). |
 | Pages accessibles, station en attente | Vérifiez le filtre IP, le VLAN, l’isolation Wi-Fi et le port UDP 50222. Un paquet `hub_status` seul ne contient pas les huit mesures. |
 
 Pour observer le récepteur pendant deux minutes, exécutez `docker exec masjid-weather /meteo --udp` ou `docker compose exec -T meteo /meteo --udp` selon la méthode utilisée. Pour une pile Portainer, remplacez `masjid-weather` par le nom réel du conteneur dans la commande `docker exec`. L’image minimale ne contient pas de shell.
@@ -167,12 +167,18 @@ L’écran public passe en mode nuit au coucher du soleil. La console permet de 
 
 ## Développement
 
+Le serveur Rust reçoit les mesures UDP. Les deux pages sont écrites en TypeScript strict dans [frontend](frontend/). Le fichier [weather.ts](frontend/weather.ts) contient les huit cartes communes et [scenes.ts](frontend/scenes.ts) les animations. Modifiez les fichiers TypeScript sur GitHub. Les fichiers JavaScript générés dans `web/` sont exclus du dépôt. Docker et GitHub Actions les compilent avant la construction du serveur. L’image finale ne contient ni Node.js ni npm.
+
+Pour développer localement, installez Rust et Node.js 22 avec npm. Relancez `npm run build` avant Cargo après chaque changement TypeScript. Pour vérifier les types seuls, lancez `npm run check`.
+
 ```sh
+npm ci --ignore-scripts
+npm run build
 cargo test --locked
 cargo run --release --locked
 ```
 
-En local, les deux adresses utilisent `127.0.0.1` par défaut. La commande `node src/page.cjs` produit le fichier autonome de démonstration. Pour reconstruire l’image sur une machine disposant de Docker Buildx, utilisez `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.4.0 .` ou remplacez `amd64` par `arm64`.
+En local, les deux adresses utilisent `127.0.0.1` par défaut. La commande `npm run standalone` produit le fichier autonome de démonstration. Pour reconstruire l’image sur une machine disposant de Docker Buildx, utilisez `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.5.0 .` ou remplacez `amd64` par `arm64`.
 
 Le [workflow de publication](.github/workflows/image.yml) utilise la version de Cargo.toml, le SHA du commit et le tag `latest`. Pour une nouvelle version, actualisez Cargo.toml, Cargo.lock et le tag par défaut de la pile. Vérifiez le succès de la construction dans [Actions](https://github.com/idMasjid/Masjid_Weather/actions).
 

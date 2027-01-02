@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "none",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": "frontend",
+    "outDir": "web",
+    "types": [],
+    "newLine": "lf"
+  },
+  "include": ["frontend/**/*.ts"]
+}

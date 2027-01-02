@@ -1,9 +1,17 @@
+FROM --platform=$BUILDPLATFORM node:22-slim AS ui
+WORKDIR /ui
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend/ frontend/
+RUN npm run build
+
 FROM --platform=$BUILDPLATFORM rust:1-slim AS compile
 ARG TARGETARCH
 WORKDIR /src
 COPY Cargo.lock Cargo.toml ./
 COPY src/ src/
 COPY web/ web/
+COPY --from=ui /ui/web/ web/
 RUN set -eu; \
     case "$TARGETARCH" in amd64) arch=x86_64 ;; arm64) arch=aarch64 ;; *) exit 1 ;; esac; \
     target="$arch-unknown-linux-musl"; \

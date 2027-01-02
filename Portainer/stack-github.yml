@@ -1,6 +1,6 @@
 services:
   meteo:
-    image: ghcr.io/idmasjid/masjid_weather:${METEO_TAG:-1.4.0}
+    image: ghcr.io/idmasjid/masjid_weather:${METEO_TAG:-1.5.0}
     pull_policy: always
     network_mode: host
     init: true

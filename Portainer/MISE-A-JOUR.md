@@ -10,12 +10,12 @@ La pile Docker Standalone conserve le service `meteo`, le réseau hôte et le vo
 4. Dans **Stacks → votre pile → Editor**, modifiez uniquement les deux lignes suivantes sous `services.meteo`. Si la ligne `pull_policy` était absente, ajoutez-la. Le [fichier complet](stack-github.yml) donne un exemple pour une nouvelle installation ou une pile qui utilise les noms d’origine.
 
 ```yaml
-    image: ghcr.io/idmasjid/masjid_weather:1.4.0
+    image: ghcr.io/idmasjid/masjid_weather:1.5.0
     pull_policy: always
 ```
 
 5. Cliquez sur **Update the stack** et confirmez le téléchargement de l’image. Pour une pile gérée par Git, modifiez sa source puis utilisez **Pull and redeploy** avec **Re-pull image and redeploy**. Le remplacement du conteneur interrompt brièvement la collecte. Ne supprimez ni le volume ni la pile.
-6. Rechargez une fois les pages déjà ouvertes, y compris le lecteur d’affichage dynamique. Ouvrez `http://IP_DU_SERVEUR:8788/meteo.json` et vérifiez que le champ `version` vaut `1.4.0`. La console reste accessible sur `http://IP_DU_SERVEUR:8787/`. Vérifiez les paramètres, les images et le dernier relevé dans **Station**. Réservez ce port au réseau d’administration.
+6. Rechargez une fois les pages déjà ouvertes, y compris le lecteur d’affichage dynamique. Ouvrez `http://IP_DU_SERVEUR:8788/meteo.json` et vérifiez que le champ `version` vaut `1.5.0`. La console reste accessible sur `http://IP_DU_SERVEUR:8787/`. Vérifiez les paramètres, les images et le dernier relevé dans **Station**. Réservez ce port au réseau d’administration.
 7. Si la mise à jour est à annuler, remettez l’ancienne image et son ancienne politique de téléchargement, puis redéployez la même pile. Pour une image locale, par exemple `meteo-massy:1.3.0`, utilisez `pull_policy: never`.
 
 ## Versions suivantes

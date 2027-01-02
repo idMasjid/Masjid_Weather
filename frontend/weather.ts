@@ -1,14 +1,14 @@
 'use strict'
-const $ = id => document.getElementById(id)
-const all = selector => document.querySelectorAll(selector)
-function imageFor(cfg,id,fallback=false){
+const $ = <K extends string>(id:K) => document.getElementById(id) as PageElement<K>
+const all = <T extends HTMLElement=HTMLElement>(selector:string) => document.querySelectorAll<T>(selector)
+function imageFor(cfg:{media?:MediaMap},id:string,fallback=false){
   const media=cfg.media||{}
   const name=media[id]?id:fallback?'all':id
   const v=media[name]
   if(typeof v==='number')return '/images/'+name+'-'+v+'.webp'
   return typeof v==='string'&&v.startsWith('data:image/webp;base64,')?v:''
 }
-const paths = {
+const paths:Record<string,string> = {
   monitor:'M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM12 17v4M7 21h10',
   grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   chart:'M3 3v18h18 M6 15l5-6 4 3 6-7',
@@ -35,39 +35,39 @@ const paths = {
   mist:'M3 6h18M5 10h14M2 14h20M6 18h12',
   snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2M4 10l3-1-1-3M20 14l-3 1 1 3M6 18l1-3-3-1M20 10l-3-1 1-3'
 }
-const icon = name => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`
-all('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon))
+const icon = (name:string) => `<svg class="icon ${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`
+all('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon!))
 
 // Indices du message obs_st, unités converties uniquement à l'affichage.
-const metrics = {
+const metrics:Record<number,[string,string,string,number]> = {
   1:['Accalmie','wind','km/h',1], 2:['Vent','wind','km/h',1], 3:['Rafales','wind','km/h',1],
   4:['Direction du vent','wind','°',0], 6:['Pression','gauge','hPa',1], 7:['Température','sun','°C',1],
   8:['Humidité','drop','%',0], 9:['Luminosité','bulb','lx',0], 10:['Indice UV','sun','',1],
   11:['Rayonnement solaire','rays','W/m²',0], 12:['Précipitations','rain','mm',2],
   14:['Distance des éclairs','bolt','km',0], 15:['Foudre','bolt','impact(s)',0], 16:['Batterie','battery','V',2]
 }
-const cards = [2,8,6,10,12,11,9,15]
-const climates = {
+const cards:CardId[] = [2,8,6,10,12,11,9,15]
+const climates:Record<string,[string,string]> = {
   fair:['Éclaircies','sun'], clear:['Ensoleillé','sun'], cloudy:['Nuageux','cloud'],
   rain:['Pluie','rain'], storm:['Orage','bolt'], hail:['Grêle','hail'], breezy:['Vent fort','wind'],
   fog:['Brume','mist'], snow:['Neige','snow'], night:['Nuit','moon']
 }
-const list = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
-const num = Number.isFinite
-const fmt = (n,d=0)=>num(n)?n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
-const unit = (v,u,d=0)=>num(v)?`${fmt(v,d)} ${u}`:'—'
-const km = v=>num(v)?v*3.6:null
-const value = (r,k)=>k<=3?km(r[k]):k===14&&!r[15]?null:r[k]
-const date = t=>new Date(t*1000)
-const clock = t=>date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
-const stamp = t=>t?date(t).toLocaleString('fr-FR'):'—'
-const compass = a=>num(a)?['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8]+' · '+fmt(a)+'°':'—'
-const sum = a=>a.length?a.reduce((s,n)=>s+n,0):null
+const list = (n:number,fn:(i:number)=>string)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+const num = (v:unknown):v is number => Number.isFinite(v)
+const fmt = (n:unknown,d=0)=>num(n)?n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
+const unit = (v:unknown,u:string,d=0)=>num(v)?`${fmt(v,d)} ${u}`:'—'
+const km = (v:unknown)=>num(v)?v*3.6:null
+const value = (r:Observation,k:number)=>k<=3?km(r[k]):k===14&&!r[15]?null:r[k]
+const date = (t:number)=>new Date(t*1000)
+const clock = (t:number)=>date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+const stamp = (t?:Sample)=>t?date(t).toLocaleString('fr-FR'):'—'
+const compass = (a?:Sample)=>num(a)?['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8]+' · '+fmt(a)+'°':'—'
+const sum = (a:number[])=>a.length?a.reduce((s,n)=>s+n,0):null
 
 const massyDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short'})
-const picture=(s,dark)=>s==='night'?'night':s+(dark?'-night':'')
+const picture=(s:string,dark:boolean)=>s==='night'?'night':s+(dark?'-night':'')
 // Équations solaires NOAA, heures UTC converties dans le fuseau local.
-function sunlight(d,lat,lon){
+function sunlight(d:Date,lat:number,lon:number){
   const {PI,sin,cos,acos}=Math, rad=PI/180, start=Date.UTC(d.getFullYear(),0,1)
   const day=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
   const g=2*PI*(day-start)/(Date.UTC(d.getFullYear()+1,0,1)-start)
@@ -77,32 +77,32 @@ function sunlight(d,lat,lon){
   return [-1,1].map(s=>num(ha)?day/1000+60*Math.round(720-4*lon-eq+s*4*ha):null)
 }
 
-function conditions(r,dark,speed,strike,rain){
+function conditions(r:Observation,dark:boolean,speed:Sample,strike:boolean,rain:boolean){
   if (!r.length) return 'waiting'
-  if (r[15]>0 || strike) return 'storm'
+  if ((r[15]??0)>0 || strike) return 'storm'
   if (r[13]===2 || r[13]===3) return 'hail'
-  if (r[12]>0 || r[13]===1 || rain) return 'rain'
-  if (speed>=40 || r[3]>=17) return 'breezy'
-  if (r[8]>=98 && num(r[11]) && r[11]<110) return 'fog'
+  if ((r[12]??0)>0 || r[13]===1 || rain) return 'rain'
+  if ((speed??0)>=40 || (r[3]??0)>=17) return 'breezy'
+  if ((r[8]??0)>=98 && num(r[11]) && r[11]<110) return 'fog'
   if (dark) return 'night'
   if (!num(r[11])) return 'unknown'
   return r[11]>=600?'clear':r[11]>200?'fair':'cloudy'
 }
 
-function derived(r){
+function derived(r:Observation){
   const t=r[7], hum=r[8], wind=r[2]
   const e=num(t)&&num(hum)?hum*.06105*Math.exp(17.27*t/(237.7+t)):NaN
   const g=Math.log(e/6.105)
-  return {felt:num(wind)?t+.33*e-.7*wind-4:NaN, dew:237.7*g/(17.27-g)}
+  return {felt:num(t)&&num(wind)?t+.33*e-.7*wind-4:NaN, dew:237.7*g/(17.27-g)}
 }
 
 // Petits instruments. Les valeurs changent les positions, le rythme et la lumière sans recréer les SVG.
-function instrument(k){
+function instrument(k:CardId){
   const colors={2:['#97ffe6','#08b59d'],8:['#83ebff','#147aff'],6:['#d8c8ff','#7a50df'],10:['#ffe77c','#ff831c'],
     12:['#a8e3ff','#61a3fd'],11:['#ffef7a','#ff961e'],9:['#ffed86','#ffb22b'],15:['#cebcff','#8166ec']}
   const fill='url(#paint'+k+')', [light,deep]=colors[k]
   const rays=list(12,i=>`<path transform="rotate(${i*30} 40 40)" d="M40 5v${i%2?5:7}"/>`)
-  const face=(x,y,s=1,mouth='M-4 3Q0 9 4 3')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#243459">
+  const face=(x:number,y:number,s=1,mouth='M-4 3Q0 9 4 3')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#243459">
     <g class="blink">${[-1,1].map(d=>`<ellipse cx="${d*9}" cy="-1" rx="2.8" ry="3.9"/><circle cx="${d*9-.6}" cy="-2.6" r="1.1" fill="#fff"/>`).join('')}</g>
     <path d="${mouth}" stroke="#243459" stroke-width="2.5" stroke-linecap="round" fill="none"/>
     <g fill="#ff8c8f" opacity=".8"><ellipse cx="-13" cy="4" rx="3.6" ry="2.2"/><ellipse cx="13" cy="4" rx="3.6" ry="2.2"/></g></g>`
@@ -146,35 +146,35 @@ function instrument(k){
     <stop stop-color="#fff"/><stop offset=".27" stop-color="${light}"/><stop offset="1" stop-color="${deep}"/></radialGradient></defs>
     <g class="mascot" style="--delay:-${k*.45}s">${art[k]}</g></svg>`
 }
-function intensity(k,n,r,strikes,near,mode,pressure){
+function intensity(k:CardId,n:number,r:Observation,strikes:Sample|undefined,near:boolean,mode:string,pressure?:Sample):[number,string]{
   const wet=num(r[12])?r[12]*60/(r[17]||1):null
   const p=pressure??n
-  const level=(x,edges,labels)=>labels[edges.filter(e=>x>=e).length]
+  const level=(x:number,edges:number[],labels:string[])=>labels[edges.filter(e=>x>=e).length]
   switch(k){
     case 2:return [n/60,level(n,[2,12,29,50,75],['Calme','Vent léger','Brise modérée','Vent soutenu','Vent fort','Vent violent'])]
     case 8:return [n/100,level(n,[30,40,65,85],['Très sec','Sec','Modérée','Humide','Très humide'])]
     case 6:return [(p-980)/65,level(p,[1005,1020],['Basse','Intermédiaire','Haute'])]
     case 10:return [n/12,level(n,[3,6,8,11],['Faible','Modéré','Élevé','Très élevé','Extrême'])]
-    case 12:return [wet>0?Math.max(.22,wet/12):0,!num(wet)?'Dernier relevé inconnu':wet<=0?'Temps sec':mode==='snow'?'Neige':r[13]===2?'Grêle':level(wet,[2.5,7.6],['Pluie faible','Pluie modérée','Forte pluie'])]
+    case 12:return [wet&&wet>0?Math.max(.22,wet/12):0,!num(wet)?'Dernier relevé inconnu':wet<=0?'Temps sec':mode==='snow'?'Neige':r[13]===2?'Grêle':level(wet,[2.5,7.6],['Pluie faible','Pluie modérée','Forte pluie'])]
     case 11:return [n/1000,level(n,[1,200,500,850],['Nul','Faible','Modéré','Fort','Très fort'])]
     case 9:return [Math.sqrt(n/90000),level(n,[1,100,1000,10000,50000],['Obscurité','Pénombre','Lumière faible','Lumière douce','Lumineux','Très lumineux'])]
-    case 15:return [near||r[15]?Math.max(.4,r[15]/4):0,near||r[15]?'Activité récente':strikes?'Accalmie':'Aucun éclair']
+    case 15:return [near||r[15]?Math.max(.4,(r[15]??0)/4):0,near||r[15]?'Activité récente':strikes?'Accalmie':'Aucun éclair']
   }
 }
 
 
-function animateReading(card,k,n,strength,paused){
+function animateReading(card:HTMLElement,k:CardId,n:Sample|undefined,strength:number,paused:boolean){
   const strength01=Math.min(1,Math.max(0,strength||0))
   const style=card.style
   card.classList.toggle('empty',!num(n))
   card.classList.toggle('intense',strength01>=.48)
   card.classList.toggle('still',strength01===0||paused)
-  style.setProperty('--force',strength01)
+  style.setProperty('--force',String(strength01))
   style.setProperty('--time',(2.4-1.92*strength01)+'s')
   style.setProperty('--angle',(strength01*270-135)+'deg')
   style.setProperty('--water',(74-strength01*68)+'px')
   style.setProperty('--lift',(1-strength01)*59+'deg')
-  if(k===10)style.setProperty('--sun',['#4acb86','#efb327','#ff932f','#ff5959','#a366df'][[3,6,8,11].filter(x=>n>=x).length])
+  if(k===10)style.setProperty('--sun',['#4acb86','#efb327','#ff932f','#ff5959','#a366df'][[3,6,8,11].filter(x=>(n??0)>=x).length])
 }
 
 const dial=`<svg viewBox="-60 -60 120 120" class="dial">
@@ -196,19 +196,20 @@ const hills=`<svg class="hills" viewBox="0 0 300 70" preserveAspectRatio="none">
 // Même carte sur les deux écrans. Seule la console ouvre une fiche au clic.
 const interactive=!!$('cards'), tile=interactive?'button':'article'
 const grid=$('cards')||$('observations')
+const illustrations:Partial<Record<CardId,string>>={2:dial,8:waves,10:uvBar,11:arc,15:hills}
 grid.innerHTML=cards.map(k=>`<${tile} class="card m${k}" id="c${k}">
   <span class="label"><i>${icon(metrics[k][1])}</i>${metrics[k][0]}${interactive?icon('expand'):''}</span>
   ${instrument(k)}<span class="reading" id="v${k}"></span><span class="level" id="l${k}"></span><span class="sub" id="s${k}"></span>
-  <span id="viz${k}">${({2:dial,8:waves,10:uvBar,11:arc,15:hills})[k]||''}</span>
+  <span id="viz${k}">${illustrations[k]||''}</span>
   </${tile}>`).join('')
-function setHTML(el,html){
+function setHTML(el:HTMLElement,html:string){
   if(el.dataset.last===html)return
   el.dataset.last=html
   el.innerHTML=html
   if(el.matches('.reading,#degrees')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     el.animate([{opacity:.55,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'})
 }
-function spark(k,points){
+function spark(k:number,points:number[]){
   if(points.length<2)return ''
   const lo=Math.min(...points), span=Math.max(...points)-lo
   let y=25, path=''
@@ -223,36 +224,36 @@ function spark(k,points){
     <path d="${path}V61H0Z" fill="url(#g${k})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5"/>
     <circle cx="288" cy="${y}" r="8" opacity=".2"/><circle cx="288" cy="${y}" r="4"/></svg>`
 }
-function drawCards(r,stats,rapid,strike,mode,paused){
+function drawCards(r:Observation,stats:Partial<Stats>,rapid:Reading|null|undefined,strike:Reading|null|undefined,mode:string,paused:boolean){
   const dir=rapid?.[2]??r[4], speed=km(rapid?.[1]??r[2]), uv=r[10]
   const {rain24:rain,strikes24:strikes,trend:delta,pressure,plots}=stats
   const wind=compass(dir)
   const trend=!num(delta)?'Tendance indisponible':Math.abs(delta)<.3?icon('flat')+'Stable':
     delta>0?icon('up')+'En hausse':`<span class="fall">${icon('up')}</span>En baisse`
-  const subs={2:`${wind}<span>Rafale max. ${unit(km(r[3]),'km/h',0)}</span>`,8:`Point de rosée ${unit(derived(r).dew,'°C',1)}`,
+  const subs:Partial<Record<CardId,string>>={2:`${wind}<span>Rafale max. ${unit(km(r[3]),'km/h',0)}</span>`,8:`Point de rosée ${unit(derived(r).dew,'°C',1)}`,
     6:trend,12:'Cumul sur 24 h',15:'Cumul sur 24 h'}
   if(num(strike?.[1]))subs[15]='Dernier éclair à '+unit(strike[1],'km')
   for(const k of cards){
-    const [, ,u,d]=metrics[k], n=({2:speed,12:rain,15:strikes})[k]??r[k]
+    const [, ,u,d]=metrics[k], n=(k===2?speed:k===12?rain:k===15?strikes:null)??r[k]
     const [strength,label]=num(n)?intensity(k,n,r,strikes,!!strike,mode,pressure):[0,'Indisponible']
     animateReading($('c'+k),k,n,strength,paused)
-    setHTML($('v'+k),`${fmt(n,k===12?1:d)} <em>${k===15?(n>1?'impacts':'impact'):u}</em>`)
+    setHTML($('v'+k),`${fmt(n,k===12?1:d)} <em>${k===15?((n??0)>1?'impacts':'impact'):u}</em>`)
     setHTML($('l'+k),label)
     setHTML($('s'+k),num(n)?subs[k]||'':'')
     $('viz'+k).hidden=!num(n)
   }
   $('needle').setAttribute('transform',`rotate(${dir||0})`)
-  $('needle').style.opacity=num(dir)?1:0
+  $('needle').style.opacity=num(dir)?'1':'0'
   $('c8').style.setProperty('--level',((r[8]||0)-92)*.11+'%')
   $('viz8').hidden=!num(r[8])
   $('viz10').hidden=!num(uv)
-  $('c10').style.setProperty('--uv',Math.max(0,Math.min(100,uv/12*100))+'%')
+  $('c10').style.setProperty('--uv',Math.max(0,Math.min(100,(uv??0)/12*100))+'%')
   const x=Math.min(1,Math.max(0,(r[11]??0)/1200))
   $('solarPoint').setAttribute('transform',`translate(${4+252*x},${59-200*x*(1-x)})`)
   $('viz11').hidden=!num(r[11])
   $('c15').classList.toggle('electric',!!r[15]||mode==='storm')
   if(!plots)return
-  for(const k of [6,9]) setHTML($('viz'+k),spark(k,plots[k]))
+  for(const k of [6,9] as const) setHTML($('viz'+k),spark(k,plots[k]))
   const hist=plots[12]
   const max=Math.max(.01,...hist)
   setHTML($('viz12'),`<span class="bars">${hist.map((v,i)=>`<i style="height:${6+v/max*94}%;animation-delay:${i*12}ms"></i>`).join('')}</span>`)
