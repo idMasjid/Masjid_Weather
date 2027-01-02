@@ -2,6 +2,9 @@ name: Masjid Weather
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'Apercus/**'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +24,9 @@ jobs:
       github.triggering_actor == 'idMasjid'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      version: ${{ steps.test.outputs.version }}
     env:
       IMAGE: ghcr.io/idmasjid/masjid_weather
     steps:
@@ -62,3 +68,49 @@ jobs:
           docker buildx imagetools inspect "$IMAGE@${{ steps.build.outputs.digest }}"
           echo "Image Portainer \`$IMAGE:${{ steps.test.outputs.version }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "Référence exacte \`$IMAGE@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  portainer:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Publier la pile après vérification de l’image
+        shell: bash
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          file=Portainer/stack-github.yml
+          stack="$RUNNER_TEMP/stack.yml"
+          image=ghcr.io/idmasjid/masjid_weather
+          sed -E "s|^    image: .*|    image: $image@$DIGEST|" "$file" > "$stack"
+          grep -Fxq "    image: $image@$DIGEST" "$stack"
+          docker compose -f "$stack" config --quiet
+
+          # Une ancienne exécution relancée ne doit pas faire régresser les écrans.
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- . ':(exclude)*.md' ':(exclude)Apercus/**'; then
+            echo "Une version plus récente est en cours de publication."
+            exit 0
+          fi
+          ref=refs/heads/portainer
+          if [[ -n "$(git ls-remote --heads origin "$ref")" ]]; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            git switch -c portainer FETCH_HEAD
+            test -f "$file" && test ! -L "$file"
+            grep -q '^    image: ghcr.io/idmasjid/masjid_weather@sha256:' "$file"
+          else
+            git switch --orphan portainer
+            mkdir -p Portainer
+          fi
+          cp "$stack" "$file"
+          git add -- "$file"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Masjid Weather $VERSION · ${GITHUB_SHA:0:12}"
+          git push origin "HEAD:$ref"

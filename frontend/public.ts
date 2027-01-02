@@ -74,6 +74,11 @@ async function requestWeather(){
     if(!response.ok)throw Error()
     const result:PublicData=await response.json()
     if(!num(result.now))throw Error()
+    // Un écran allumé en permanence doit aussi recevoir le nouveau code après une mise à jour.
+    if(packet.version&&result.version&&result.version!==packet.version){
+      location.reload()
+      return
+    }
     const next=languageOf(result.screen_language)
     if(next!==language){
       translateMarkup(next)

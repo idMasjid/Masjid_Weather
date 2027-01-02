@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="228" viewBox="0 0 1200 228" role="img" aria-labelledby="name">
+  <title id="name">Masjid Weather · Massy, France</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".45">
+      <stop stop-color="#081d32"/><stop offset=".43" stop-color="#103954"/><stop offset=".8" stop-color="#176379"/><stop offset="1" stop-color="#237d86"/>
+    </linearGradient>
+    <radialGradient id="horizon">
+      <stop stop-color="#ffce78" stop-opacity=".85"/><stop offset="1" stop-color="#ffaa55" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffedaa"/><stop offset="1" stop-color="#ffad50"/></linearGradient>
+    <clipPath id="frame"><rect width="1200" height="228" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1200v228H0z"/>
+    <ellipse cx="820" cy="158" rx="300" ry="215" fill="url(#horizon)"/>
+    <g fill="none" stroke="#90eed5">
+      <path d="M-40 211Q112 160 311 204T648 177T976 147T1331 128" opacity=".12" stroke-width="2"/>
+      <path d="M-40 220Q112 169 311 213T648 186T976 156T1331 137" opacity=".12"/>
+      <path d="M600 169Q759 4 1098 47" stroke-dasharray="2 9" stroke-linecap="round" stroke-width="2" opacity=".64"/>
+    </g>
+    <circle cx="819" cy="124" r="63" fill="url(#sun)"/>
+    <g stroke="#ffedb9" opacity=".35" fill="none"><circle cx="819" cy="124" r="74"/><circle cx="819" cy="124" r="84" opacity=".55"/></g>
+    <path d="M1111 23a29 29 0 1 0 23 43 32 32 0 0 1-23-43" fill="#eaffef"/>
+    <path fill="#f3fff2" d="m1041 77 2 7 7 2-7 2-2 7-2-7-7-2 7-2zm114-32 1 5 5 1-5 1-1 5-1-5-5-1 5-1zM689 44l1.5 6 6 1.5-6 1.5-1.5 6-1.5-6-6-1.5 6-1.5z"/>
+    <g fill="#e4fff7" opacity=".65"><circle cx="1003" cy="26" r="2"/><circle cx="623" cy="91" r="2"/><circle cx="1118" cy="102" r="2"/><circle cx="1176" cy="87" r="2.5"/><circle cx="962" cy="69" r="1.5"/></g>
+    <path fill="#d9f9e9" opacity=".55" d="M644 130q0-12 17-11 10-19 31-10 23-39 56-3 24-3 29 13 27 0 30 11zM1030 137q1-13 22-12 11-22 32-7 22-29 46-1 23-4 30 10 29-1 32 10z"/>
+    <path d="M535 228q91-73 194-54t136 8q147-41 231-14t108-21v84z" fill="#245766"/>
+    <path fill="#0e394d" d="M540 228q48-18 113-20c-32-14-23-44-9-44q8-30 30-10l11 30 420-3q32-45 54-19 32-23 64 6v60z"/>
+    <path fill="#102c40" d="M690 228v-64l138-22v-10l100-11v-43l38-6 23 13v59l75 10 36 14v60z"/>
+    <path fill="#1e4558" d="M690 228v-64l138-22v-10l100-11v107zm277-156 22 13v143h-22zm98 82 35 14v60h-35z"/>
+    <path d="M941 144V89l12-2v57m-1-69V56" stroke="#ffdb8d" stroke-width="3" fill="none"/>
+    <circle fill="#ffdb8d" cx="952" cy="58" r="3"/>
+    <g stroke="#ffdb8d" stroke-width="8" opacity=".86"><path d="M708 181v31"/><path d="M737 181v31"/><path d="M766 181v31"/><path d="M795 181v31"/><path d="M824 181v31"/><path d="M853 181v31"/><path d="M892 174v38m21-39v39m86-37v37m19-37v37m19-37v37"/></g>
+    <path fill="none" stroke="#8bd6d1" stroke-width="2" d="m690 164 138-22v-10l100-11V78l38-6 23 13v59l75 10 36 14m-134-96v88"/>
+    <path d="M556 228q201-26 362-9t300-13v37z" fill="#081f30"/>
+    <g font-family="Inter, Segoe UI, Arial, sans-serif">
+      <g transform="translate(61 54)" fill="#78e6cf">
+        <circle r="10" opacity=".18"/><circle r="4.5"/>
+      </g>
+      <text x="84" y="60" font-size="16" letter-spacing="3.5" font-weight="700" fill="#93edda">MASSY  /  FRANCE</text>
+      <text x="47" y="134" font-size="67" letter-spacing="-2.7" font-weight="700" fill="#f7fcff">Masjid <tspan fill="#95f0d7">Weather</tspan></text>
+      <text x="52" y="174" font-size="20" letter-spacing=".7" fill="#e0edf3">Tempest   ·   Rust   ·   TypeScript   ·   Docker</text>
+    </g>
+  </g>
+</svg>
