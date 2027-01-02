@@ -1,6 +1,6 @@
 services:
   meteo:
-    image: ghcr.io/idmasjid/masjid_weather@sha256:31334d81b511be0c9741392b8faec44f3b425ccf090613b1ece78d690a36cf7c
+    image: ghcr.io/idmasjid/masjid_weather@sha256:6b0f39a53c757419ec59620c9ac778d0ded0bd172c6dbe8f1aa87982fe112ee7
     pull_policy: always
     network_mode: host
     init: true
