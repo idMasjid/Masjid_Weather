@@ -22,6 +22,7 @@ Choisissez **une seule méthode par serveur Linux**. Si vous avez déjà tenté 
 | Portainer sur le serveur de la station | [Créer une pile Portainer](#portainer) |
 | Docker seul, en ligne de commande | [Démarrer avec docker run](#docker) |
 | Docker Compose, en ligne de commande | [Démarrer avec docker compose](#docker-compose) |
+| Une météo déjà installée comme service Alpine | [Migrer d’OpenRC vers Portainer sans écraser les données](Portainer/ALPINE.md) |
 | Une pile météo déjà installée | [Mettre à jour la pile existante](Portainer/MISE-A-JOUR.md) |
 
 ### Avant de commencer

@@ -29,6 +29,6 @@ docker compose -p NOM_DE_LA_PILE -f stack-github.yml pull meteo
 docker compose -p NOM_DE_LA_PILE -f stack-github.yml up -d meteo
 ```
 
-Sur Alpine avec le service natif OpenRC, utilisez la procédure de mise à jour du guide Alpine. Une installation native et une pile Docker sur le même hôte se disputeraient les trois ports.
+Sur Alpine avec le service natif OpenRC, suivez la [procédure de migration vers une pile Git](ALPINE.md). Une installation native et une pile Docker sur le même hôte se disputeraient les trois ports.
 
 [Registre GitHub](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) · [Registre personnalisé dans Portainer](https://docs.portainer.io/admin/registries/add/custom) · [Mise à jour des piles](https://docs.portainer.io/user/docker/stacks/edit)
