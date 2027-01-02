@@ -183,3 +183,15 @@
   .display main{grid-template-rows:35% minmax(0,1fr) auto}
 }
 @media(prefers-reduced-motion:reduce){.display *{animation:none!important;transition:none!important}}
+/* Conserver le panorama à droite et les informations sur la partie ombrée. */
+[dir=rtl] #banner{direction:ltr}
+[dir=rtl] #banner :is(.identity,#present){direction:rtl}
+[dir=rtl] .identity>div{border:0;border-right:1px solid #ffffff62;padding-left:0;padding-right:1em}
+[dir=rtl] #observations :is(.label,.reading,.level,.sub){margin-left:0;margin-right:6.5%}
+[dir=rtl] #observations :is(.mini,.dial){left:5%;right:auto}
+[dir=rtl] #observations :is(.m6,.m9) .reading em{font-size:.37em}
+[dir=rtl] #observations .m10 .label{font-size:min(5.5cqw,8.5cqh)}
+[dir=rtl] #observations .m2 .sub{line-height:1.35}
+[dir=rtl] #ephemeris #track{transform:scaleX(-1)}
+[dir=rtl] #observations .label,[dir=rtl] #observations .level{line-height:1.45}
+[dir=rtl] #summary,[dir=rtl] #apparent,[dir=rtl] #today{line-height:1.35}

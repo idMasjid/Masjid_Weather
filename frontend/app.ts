@@ -1,16 +1,26 @@
 
 'use strict'
-const errorText=(err:unknown)=>err instanceof Error?err.message:'Erreur inattendue'
+const errorText=(err:unknown)=>err instanceof Error?err.message:tr('Erreur inattendue')
 let data:LiveData, rows:Reading[]=[], preview='', demo=false, live=false, online=true, mode='', opened=7, hours=24, historyKey:string|null=null
 const values = (k:number)=>rows.map(r=>value(r,k)).filter(num)
 const current = ():Observation=>rows.at(-1)||[]
 const age = (ob?:Reading|null)=>ob?data.now-ob[0]:Infinity
 const standalone=!document.documentElement.dataset.service
 const localOnly=document.documentElement.dataset.service==='udp'
+const uiLanguage=$('uiLanguage')
+uiLanguage.value=language
+$('languageCode').textContent=language==='ar'?'ع':language.toUpperCase()
+uiLanguage.onchange=()=>{
+  localStorage.setItem('consoleLanguage',languageOf(uiLanguage.value))
+  location.reload()
+}
+$('screenSettings').hidden=standalone
+for(const metric of Object.values(metrics))metric[0]=tr(metric[0])
+for(const climate of Object.values(climates))climate[0]=tr(climate[0])
 const originalIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#316cef">'+document.querySelector<SVGElement>('.original svg')!.innerHTML+'</svg>')
 const cmmIcon=$('favicon').href
 let demoNight=false, autoScene='fair', fridayPreview:boolean|null=null
-const nightName:Record<string,string>={fair:'Crépuscule',clear:'Ciel étoilé',cloudy:'Nuit nuageuse',night:'Aurores boréales'}
+const nightName:Record<string,string>={fair:tr('Crépuscule'),clear:tr('Ciel étoilé'),cloudy:tr('Nuit nuageuse'),night:tr('Aurores boréales')}
 const fixedScene=(id?:string|null)=>id?({sun:'fair',clouds:'cloudy',aurora:'night'} as Record<string,string>)[id]||id:''
 const isFriday=()=>massyDay.format(date(data.now))==='Fri'
 const speedNow=(r:Observation)=>km(!demo&&age(data.station.wind)<15?data.station.wind?.[1]??r[2]:r[2])
@@ -18,10 +28,10 @@ const speedNow=(r:Observation)=>km(!demo&&age(data.station.wind)<15?data.station
 function udpReport(s:Station){
   const packet=s.last_udp
   if(packet&&data.now-packet.at<180){
-    if(s.config.ip&&s.config.ip!==packet.ip) return 'Un signal Tempest arrive de '+packet.ip+'. Vérifiez l’adresse du hub.'
-    return 'Signal reçu de '+packet.ip+' à '+clock(packet.at)+'. En attente d’un relevé complet.'
+    if(s.config.ip&&s.config.ip!==packet.ip) return tr('Un signal Tempest arrive de')+' '+packet.ip+'. '+tr('Vérifiez l’adresse du hub.')
+    return tr('Signal reçu de')+' '+packet.ip+' '+tr('à')+' '+clock(packet.at)+'. '+tr('En attente d’un relevé complet.')
   }
-  return 'Aucun signal UDP reçu. Vérifiez que le serveur est sur le même réseau que le hub et que le port UDP 50222 est disponible.'
+  return tr('Aucun signal UDP reçu. Vérifiez que le serveur est sur le même réseau que le hub et que le port UDP 50222 est disponible.')
 }
 
 // Données fictives isolées du cache de la sonde.
@@ -87,23 +97,23 @@ function render(changed:boolean){
   brand.classList.toggle('uploaded',logo==='custom')
   const img=brand.querySelector<HTMLImageElement>('.cmm')!, src=logo==='custom'?custom:cmmIcon
   if(img.getAttribute('src')!==src)img.src=src
-  img.alt=cfg.name||'Station météo'
-  document.title='Météo · '+img.alt
+  img.alt=cfg.name||tr('Station météo')
+  document.title=tr('Météo')+' · '+img.alt
   if(data.public_port)$('project').href='http://'+location.hostname+':'+data.public_port+'/'
   $('start').hidden=!!r.length
   $('temp').hidden=document.querySelector<HTMLElement>('.summary')!.hidden=!r.length
   $('mode').className=demo?'demo':live?'live':''
-  $('status').textContent=demo?'Mode démo':live?'En direct':r.length?'Hors ligne':'En attente'
-  $('message').textContent=demo?(standalone&&!cloud?'Données simulées. Connectez votre station Tempest pour voir les relevés.':''):
-    data.station.error||(live?'':r.length?'Sonde hors ligne. Dernier relevé le '+stamp(r[0]):
-    cloud?'Récupération des relevés Tempest…':standalone?'Connectez votre compte Tempest pour lire les mesures à distance.':udpReport(data.station))
+  $('status').textContent=demo?tr('Mode démo'):live?tr('En direct'):r.length?tr('Hors ligne'):tr('En attente')
+  $('message').textContent=demo?(standalone&&!cloud?tr('Données simulées. Connectez votre station Tempest pour voir les relevés.'):''):
+    receiverError(data.station.error)||(live?'':r.length?tr('Sonde hors ligne. Dernier relevé le')+' '+stamp(r[0]):
+    cloud?tr('Récupération des relevés Tempest…'):standalone?tr('Connectez votre compte Tempest pour lire les mesures à distance.'):udpReport(data.station))
   $('notice').hidden=!$('message').textContent
-  $('place').textContent=cfg.name||cloud?.device.name||'Mosquée de Massy'
-  $('date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'   •   '+clock(data.now)
+  $('place').textContent=cfg.name||cloud?.device.name||tr('Mosquée de Massy')
+  $('date').textContent=now.toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'   •   '+clock(data.now)
   setHTML($('degrees'),fmt(r[7],1))
-  $('condition').textContent=(dark&&state!=='night'&&nightName[state])||climates[state]?.[0]||(state==='waiting'?'En attente':'Ciel indéterminé')
-  $('condition').title=demo?'Simulation':'Estimation locale selon les capteurs'
-  $('feels').textContent='Ressenti '+unit(derived(r).felt,'°C',1)
+  $('condition').textContent=(dark&&state!=='night'&&nightName[state])||climates[state]?.[0]||(state==='waiting'?tr('En attente'):tr('Ciel indéterminé'))
+  $('condition').title=demo?tr('Simulation'):tr('Estimation locale selon les capteurs')
+  $('feels').textContent=tr('Ressenti')+' '+unit(derived(r).felt,'°C',1)
   $('feels').hidden=!num(derived(r).felt)
   $('sunHours').hidden=false
   $('rise').textContent=rise==null?'—':clock(rise)
@@ -111,8 +121,8 @@ function render(changed:boolean){
   const stats=!demo&&data.stats||localStats(r,cfg.alt)
   drawCards(r,stats,!demo&&age(data.station.wind)<15?data.station.wind:null,
     !demo&&age(data.station.strike)<600?data.station.strike:null,mode,!demo&&!live)
-  $('power').innerHTML=icon('battery')+'Batterie '+unit(r[16]??(!demo?data.station.device?.voltage:null),'V',2)
-  $('updated').textContent=demo?'Données simulées':num(r[0])?'Dernier relevé à '+clock(r[0]):'Pas encore de relevé'
+  $('power').innerHTML=icon('battery')+tr('Batterie')+' '+unit(r[16]??(!demo?data.station.device?.voltage:null),'V',2)
+  $('updated').textContent=demo?tr('Données simulées'):num(r[0])?tr('Dernier relevé à')+' '+clock(r[0]):tr('Pas encore de relevé')
   if(!$('station').hidden) diagnostics()
   if($('detail').open) detail(opened)
   if(changed&&!$('historique').hidden) chart()
@@ -122,34 +132,37 @@ function details(id:string,labels:Record<string,string|number|null|undefined>){
   $(id).replaceChildren()
   for (const [label,text] of Object.entries(labels)){
     const dt=document.createElement('dt'),dd=document.createElement('dd')
-    dt.textContent=label
+    dt.textContent=tr(label)
     dd.textContent=String(text??'—')
     $(id).append(dt,dd)
   }
+}
+function elapsedSeconds(seconds:number){
+  return new Intl.RelativeTimeFormat(locale(),{style:'short'}).format(-seconds,'second')
 }
 function diagnostics(){
   $('openScreen').hidden=!data.public_port
   if(data.public_port)$('openScreen').href='http://'+location.hostname+':'+data.public_port+'/'
   const {ip,serial,hub,station:s}=data, dev=s.device||{}, h=s.hub_status||{}, st=dev.sensor_status
-  const flags=['Foudre','Bruit électrique','Perturbation','Pression','Température','Humidité','Vent','Pluie','Lumière / UV']
+  const flags=[tr('Foudre'),tr('Bruit électrique'),tr('Perturbation'),tr('Pression'),tr('Température'),tr('Humidité'),tr('Vent'),tr('Pluie'),tr('Lumière / UV')]
   $('udpPanel').hidden=!!cloud||standalone
   if(!$('udpPanel').hidden){
     const packet=s.last_udp
-    $('udpState').textContent=s.error||(!packet?'En écoute · aucun paquet Tempest depuis le démarrage.':
-      packet.kind+' · '+packet.ip+' · il y a '+Math.max(0,data.now-packet.at)+' s · '+
-      (s.config.ip&&packet.ip!==s.config.ip?'adresse écartée par le filtre IP':
-       data.now-packet.at>180?'signal ancien':s.last_observation&&data.now-s.last_observation<180?'mesures reçues':'en attente d’un nouveau relevé complet'))
+    $('udpState').textContent=receiverError(s.error)||(!packet?tr('En écoute · aucun paquet Tempest depuis le démarrage.'):
+      packet.kind+' · '+packet.ip+' · '+elapsedSeconds(Math.max(0,data.now-packet.at))+' · '+
+      (s.config.ip&&packet.ip!==s.config.ip?tr('adresse écartée par le filtre IP'):
+       data.now-packet.at>180?tr('signal ancien'):s.last_observation&&data.now-s.last_observation<180?tr('mesures reçues'):tr('en attente d’un nouveau relevé complet')))
     $('udpPanel').classList.toggle('receiving',!!s.last_observation&&data.now-s.last_observation<180)
-    setHTML($('udpCounts'),[['Paquets Tempest',s.packets],['Écartés par IP',s.filtered],['Relevés complets',s.observations]].map(([label,n])=>'<span>'+label+'<strong>'+fmt(n)+'</strong></span>').join(''))
+    setHTML($('udpCounts'),[[tr('Paquets Tempest'),s.packets],[tr('Écartés par IP'),s.filtered],[tr('Relevés complets'),s.observations]].map(([label,n])=>'<span>'+label+'<strong>'+fmt(n)+'</strong></span>').join(''))
   }
-  details('connection',cloud||standalone?{'Source':'Compte Tempest','Station':cloud?.device.name,'Identifiant de sonde':cloud?.device.id,
-    'État':live?'En direct':cloud?'En attente':'Non connecté','Dernier relevé':stamp(data.obs?.[0])}:
-    {'Réception UDP':live?'En direct':data.obs?'Hors ligne':'En attente','Adresse du hub':ip||s.config.ip||'Automatique',
-    'Dernier paquet UDP':s.last_udp?stamp(s.last_udp.at)+' · '+s.last_udp.ip:'Aucun',
+  details('connection',cloud||standalone?{'Source':tr('Compte Tempest'),'Station':cloud?.device.name,'Identifiant de sonde':cloud?.device.id,
+    'État':live?tr('En direct'):cloud?tr('En attente'):tr('Non connecté'),'Dernier relevé':stamp(data.obs?.[0])}:
+    {'Réception UDP':live?tr('En direct'):data.obs?tr('Hors ligne'):tr('En attente'),'Adresse du hub':ip||s.config.ip||tr('Automatique'),
+    'Dernier paquet UDP':s.last_udp?stamp(s.last_udp.at)+' · '+s.last_udp.ip:tr('Aucun'),
     'Port UDP':50222,'Hub':hub||h.serial_number,'Wi-Fi du hub':unit(h.rssi,'dBm'),'Micrologiciel du hub':h.firmware_revision,'Dernier relevé':stamp(data.obs?.[0])})
   details('device',{'Numéro de série':serial||'—','Batterie':unit(data.obs?.[16]??dev.voltage,'V',2),
     'Signal de la sonde':unit(dev.rssi,'dBm'),'Micrologiciel':dev.firmware_revision,
-    'État des capteurs':num(st)?flags.filter((_,i)=>st&(1<<i)).join(', ')||'Normal':'—',
+    'État des capteurs':num(st)?flags.filter((_,i)=>st&(1<<i)).join(', ')||tr('Normal'):'—',
     'Intervalle des relevés':unit(data.obs?.[17],'min'),'Échantillonnage du vent':unit(data.obs?.[5],'s')})
   details('events',{'Début de pluie':stamp(s.rain?.[0]),'Dernier éclair':stamp(s.strike?.[0]),'Distance':unit(s.strike?.[1],'km'),'Énergie brute':s.strike?.[2],
     'Vent instantané':s.wind?`${unit(km(s.wind[1]),'km/h',1)} · ${compass(s.wind[2])} · ${clock(s.wind[0])}`:null})
@@ -160,39 +173,44 @@ function detail(k:number){
   const a=values(k), measure=(v:unknown)=>unit(v,u,d)
   const extra:Record<number,Record<string,Sample|string|undefined>>={
     2:{'Vent moyen':measure(km(r[2])),'Direction moyenne':compass(r[4]),'Rafales':measure(km(r[3])),'Accalmie':measure(km(r[1])),'Échantillonnage':unit(r[5],'s')},
-    6:{'Au niveau de la mer':alt==null?'Altitude à renseigner':num(r[6])?measure(r[6]/(1-alt/44330)**5.255):'—'},
+    6:{'Au niveau de la mer':alt==null?tr('Altitude à renseigner'):num(r[6])?measure(r[6]/(1-alt/44330)**5.255):'—'},
     7:{'Ressenti':measure(derived(r).felt),'Point de rosée':measure(derived(r).dew)},
     8:{'Point de rosée':unit(derived(r).dew,'°C',1)},
-    12:{'Type':mode==='snow'?'Neige simulée':['Aucune','Pluie','Grêle','Pluie et grêle'][r[13]??-1],'Sur le dernier relevé':measure(r[12]),'Cumul sur 24 h':measure(sum(a))},
+    12:{'Type':mode==='snow'?tr('Neige simulée'):[tr('Aucune'),tr('Pluie'),tr('Grêle'),tr('Pluie et grêle')][r[13]??-1],'Sur le dernier relevé':measure(r[12]),'Cumul sur 24 h':measure(sum(a))},
     15:{'Impacts sur 24 h':sum(a),'Sur le dernier relevé':r[15],'Distance moyenne des impacts':unit(value(r,14),'km')}
   }
   $('detailTitle').textContent=name
   $('readout').textContent=k===7?measure(r[k]):$('v'+k).textContent
   const stats=a.length&&!([12,15].includes(k))?{'Minimum sur 24 h':measure(Math.min(...a)),'Maximum sur 24 h':measure(Math.max(...a))}:{}
   details('extra',{...(k===7?{}:{'Niveau':$('l'+k).textContent}),...extra[k],...stats,'Dernier relevé':stamp(r[0])})
-  const notes:Record<number,string>={7:'Le ressenti est estimé à partir du vent, de la température et de l’humidité. L’état du ciel est une estimation locale.',
-    8:'Repères visuels pour l’humidité relative extérieure. La plage modérée va de 40 à 64 %.',
-    12:'Le chiffre indique le cumul des dernières 24 h. L’animation montre le dernier intervalle de mesure.',
-    15:'Le compteur cumule les impacts sur 24 h. L’éclair s’anime si le dernier relevé indique un impact ou si un événement de foudre vient d’arriver.',
-    6:'Pression mesurée à la station. Le cadran utilise la pression estimée au niveau de la mer si l’altitude est renseignée, sinon la pression locale. Basse sous 1 005 hPa, haute à partir de 1 020 hPa. La tendance compare les mesures disponibles sur les trois dernières heures.',
-    2:'La boussole indique la provenance du vent. La vitesse instantanée est utilisée si elle est récente.',
-    11:'Le point indique la puissance sur une échelle de 0 à 1 200 W/m².'}
-  $('note').textContent=(demo?'Simulation météo. ':'')+(notes[k]||'Les statistiques couvrent uniquement les relevés disponibles.')
+  const notes:Record<number,string>={7:tr('Le ressenti est estimé à partir du vent, de la température et de l’humidité. L’état du ciel est une estimation locale.'),
+    8:tr('Repères visuels pour l’humidité relative extérieure. La plage modérée va de 40 à 64 %.'),
+    12:tr('Le chiffre indique le cumul des dernières 24 h. L’animation montre le dernier intervalle de mesure.'),
+    15:tr('Le compteur cumule les impacts sur 24 h. L’éclair s’anime si le dernier relevé indique un impact ou si un événement de foudre vient d’arriver.'),
+    6:tr('Pression mesurée à la station. Le cadran utilise la pression estimée au niveau de la mer si l’altitude est renseignée, sinon la pression locale. Basse sous 1 005 hPa, haute à partir de 1 020 hPa. La tendance compare les mesures disponibles sur les trois dernières heures.'),
+    2:tr('La boussole indique la provenance du vent. La vitesse instantanée est utilisée si elle est récente.'),
+    11:tr('Le point indique la puissance sur une échelle de 0 à 1 200 W/m².')}
+  $('note').textContent=(demo?tr('Simulation météo.')+' ':'')+(notes[k]||tr('Les statistiques couvrent uniquement les relevés disponibles.'))
 }
 
 // Historique local, sans interpolation des périodes de déconnexion.
 $('metric').innerHTML=Object.entries(metrics).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join('')
 $('metric').value='7'
+function readingCount(count:number,span:number){
+  if(language==='ar')return 'عدد القراءات '+fmt(count)+' · '+tr(span+' h')
+  if(language==='en')return fmt(count)+' reading'+(count===1?'':'s')+' in '+span+' h'
+  return fmt(count)+' relevé'+(count===1?'':'s')+' sur '+span+' h'
+}
 function chart(){
   const k=+$('metric').value,[,,u,d]=metrics[k], t=data.now-hours*3600
   const samples=rows.filter(r=>r[0]>=t&&num(value(r,k))), a=samples.map(r=>value(r,k)).filter(num)
   const lo=Math.min(...a), hi=Math.max(...a), span=hi-lo||1
-  const stats=k===4?[['Dernière direction',a.at(-1)]]:[['Minimum',lo],['Moyenne',(sum(a)??0)/a.length],['Maximum',hi]]
+  const stats=k===4?[[tr('Dernière direction'),a.at(-1)]]:[[tr('Minimum'),lo],[tr('Moyenne'),(sum(a)??0)/a.length],[tr('Maximum'),hi]]
   $('stats').innerHTML=a.length?stats.map(([label,v])=>
     `<span>${label}<strong>${unit(v,u,d)}</strong></span>`).join(''):''
   $('csv').disabled=!a.length
-  $('count').textContent=(demo?'Simulation · ':'')+a.length+' relevé'+(a.length===1?'':'s')+' sur '+hours+' h'
-  if(!a.length){$('plot').textContent='Aucune mesure disponible pour cette période.';return}
+  $('count').textContent=(demo?tr('Simulation')+' · ':'')+readingCount(a.length,hours)
+  if(!a.length){$('plot').textContent=tr('Aucune mesure disponible pour cette période.');return}
   const x=(r:Reading)=>Math.min(1000,(r[0]-t)*1000/(hours*3600)), y=(v:number)=>hi===lo?115:220-210*(v-lo)/span
   const line=samples.map((r,i)=>(!i||r[0]-samples[i-1][0]>90*(r[17]||1)?'M':'L')+x(r)+' '+y(a[i])).join('')
   $('plot').innerHTML=`<svg viewBox="0 0 1000 230" preserveAspectRatio="none">
@@ -210,7 +228,7 @@ function chart(){
   }
   $('plot').onpointerleave=()=>out.hidden=true
   $('csv').onclick=()=>{
-    const csv=['Horodatage;'+metrics[k][0]+' ('+u+')',...samples.map((r,i)=>stamp(r[0])+';'+a[i].toFixed(d).replace('.',','))]
+    const csv=[tr('Horodatage')+';'+metrics[k][0]+' ('+tr(u)+')',...samples.map((r,i)=>stamp(r[0])+';'+a[i].toFixed(d).replace('.',language==='fr'?',':'.'))]
     const link=document.createElement('a')
     link.href=URL.createObjectURL(new Blob(['\uFEFF'+csv.join('\r\n')],{type:'text/csv'}))
     link.download=`Tempest-${demo?'demo-':''}${k}-${hours}h.csv`
@@ -221,7 +239,7 @@ function chart(){
 $('metric').onchange=chart
 all('.chartHead .period button').forEach(b=>b.onclick=()=>{
   all('.chartHead .period button').forEach(el=>el.classList.toggle('active',el===b))
-  hours=parseInt(b.textContent||'24');chart()
+  hours=Number(b.dataset.hours||24);chart()
 })
 for (const k of [...cards,7]) $(k===7?'temp':'c'+k).onclick=()=>{detail(k);$('detail').showModal()}
 $('more').onclick=()=>{$('metric').value=String(opened);$('detail').close()}
@@ -237,7 +255,7 @@ navigate()
 function theme(dark:boolean){
   document.body.classList.toggle('dark',dark)
   $('theme').innerHTML=icon(dark?'sun':'moon')
-  $('theme').title=dark?'Mode clair':'Mode sombre'
+  $('theme').title=dark?tr('Mode clair'):tr('Mode sombre')
   $('theme').ariaLabel=$('theme').title
   localStorage.theme=dark?'dark':'light'
 }
@@ -254,11 +272,11 @@ async function tempest(token:string,path:string,params:Record<string,number>={})
   let res
   try{
     res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(12000)})
-  }catch{throw Error('Tempest est inaccessible. Vérifiez la connexion Internet.')}
+  }catch{throw Error(tr('Tempest est inaccessible. Vérifiez la connexion Internet.'))}
   const reply=await res.json().catch(()=>null)
   const code=reply?.status?.status_code
-  if([401,403].includes(res.status)||[401,403].includes(code)) throw Error('Jeton refusé par Tempest. Vérifiez votre jeton personnel.')
-  if(!res.ok||!reply||code>0) throw Error('Tempest ne peut pas fournir les données demandées. Vérifiez le compte et la station.')
+  if([401,403].includes(res.status)||[401,403].includes(code)) throw Error(tr('Jeton refusé par Tempest. Vérifiez votre jeton personnel.'))
+  if(!res.ok||!reply||code>0) throw Error(tr('Tempest ne peut pas fournir les données demandées. Vérifiez le compte et la station.'))
   return reply
 }
 function merge(c:RemoteSession,samples?:Reading[]){
@@ -275,7 +293,7 @@ async function synchronize(c:RemoteSession){
     const end=epoch(), start=c.rows.at(-1)?.[0]??end-86400
     const reply=await tempest(c.token,'observations/device/'+c.device.id,{time_start:Math.min(start,end-180),time_end:end})
     merge(c,reply.obs)
-    c.station.error=c.rows.length?'':'Ce compte ne contient aucun relevé récent de cette sonde. Vérifiez le hub dans Tempest.'
+    c.station.error=c.rows.length?'':tr('Ce compte ne contient aucun relevé récent de cette sonde. Vérifiez le hub dans Tempest.')
   }catch(err){c.station.error=errorText(err)}
   finally{c.busy=false;if(c===cloud)refresh()}
 }
@@ -311,28 +329,28 @@ function useAccount(account:Account|null){
 }
 async function findStations(){
   const token=$('token').value.trim()
-  if(!token) throw Error('Collez votre jeton personnel Tempest.')
-  $('found').textContent='Recherche en cours…'
+  if(!token) throw Error(tr('Collez votre jeton personnel Tempest.'))
+  $('found').textContent=tr('Recherche en cours…')
   $('find').disabled=true
   try{
     const {stations}=await tempest(token,'stations')
     if(token!==$('token').value.trim()||!$('admin').open)return
     devices=(stations||[]).flatMap(s=>(s.devices||[]).filter(d=>
       (d.device_type==='ST'||d.serial_number?.startsWith('ST-'))&&Number.isInteger(d.device_id)
-    ).map(d=>({name:s.name||s.public_name||'Station '+s.station_id,id:d.device_id,serial:d.serial_number,
+    ).map(d=>({name:s.name||s.public_name||tr('Station')+' '+s.station_id,id:d.device_id,serial:d.serial_number,
       lat:s.latitude,lon:s.longitude,version:d.firmware_revision,hub:s.devices?.find(x=>x.device_type==='HB')?.serial_number})))
-    if(!devices.length)throw Error('Aucune sonde Tempest ST associée à ce compte.')
+    if(!devices.length)throw Error(tr('Aucune sonde Tempest ST associée à ce compte.'))
     $('devices').replaceChildren(...devices.map(d=>new Option(d.name+' · '+d.serial,String(d.id))))
     if(devices.length>1)$('devices').selectedIndex=-1
     $('pick').hidden=false
-    $('found').textContent=devices.length===1?'Station trouvée. Enregistrez pour vous connecter.':'Choisissez la station à afficher.'
+    $('found').textContent=devices.length===1?tr('Station trouvée. Enregistrez pour vous connecter.'):tr('Choisissez la station à afficher.')
   }finally{$('find').disabled=false;if(!devices.length)$('found').textContent=''}
 }
 
 const form=$('form'), field=<K extends string>(k:K)=>form.elements.namedItem(k) as K extends 'scene'|'logo'?HTMLSelectElement:HTMLInputElement
 if(localOnly){
   $('source').querySelector<HTMLElement>('[value=cloud]')!.remove()
-  document.querySelector<HTMLElement>('#start .settings')!.textContent='Réglages du hub'
+  document.querySelector<HTMLElement>('#start .settings')!.textContent=tr('Réglages du hub')
 }
 function tab(id:string){
   all('.tab').forEach(section=>section.hidden=section.id!==id)
@@ -357,7 +375,7 @@ field('logo').onchange=()=>{
   document.querySelector<HTMLElement>('#logos .original')!.hidden=logo!=='tempest'
   img.hidden=logo!=='cmm'&&!(logo==='custom'&&editorMedia.logo)
   img.src=logo==='custom'&&editorMedia.logo?imageFor({media:editorMedia},'logo'):cmmIcon
-  img.alt='Logo sélectionné'
+  img.alt=tr('Logo sélectionné')
   $('logos').hidden=img.hidden&&logo!=='tempest'
   $('clearLogo').hidden=!editorMedia.logo
 }
@@ -366,8 +384,8 @@ function previewPhoto(){
   const src=imageFor({media:editorMedia},slot,true)
   landscape.paint(document.querySelector<HTMLElement>('.sample')!,common?autoScene:slot,src)
   $('resetPhoto').hidden=!editorMedia[slot]
-  $('photoHint').textContent=editorMedia[slot]?'Image personnalisée':src?'Fond commun':'Illustration d’origine'
-  $('pending').textContent=Object.keys(staged).length?'Clique sur Enregistrer pour appliquer les changements aux écrans.':''
+  $('photoHint').textContent=editorMedia[slot]?tr('Image personnalisée'):src?tr('Fond commun'):tr('Illustration d’origine')
+  $('pending').textContent=Object.keys(staged).length?tr('Clique sur Enregistrer pour appliquer les changements aux écrans.'):''
   for(const opt of $('photoFor').options){
     opt.textContent=(opt.textContent||'').replace(/ ✓$/,'')+(editorMedia[opt.value]?' ✓':'')
   }
@@ -393,24 +411,24 @@ for(const input of [$('logoFile'),$('photoFile')])input.onchange=async()=>{
   input.value='';$('error').textContent='';submit.disabled=true
   try{
     if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>16*1024*1024)
-      throw Error('Choisissez une image PNG, JPEG ou WebP de moins de 16 Mo.')
+      throw Error(tr('Choisissez une image PNG, JPEG ou WebP de moins de 16 Mo.'))
     const bitmap=await createImageBitmap(file)
     const canvas=document.createElement('canvas'), scale=Math.min(1,(logo?780:2400)/bitmap.width,(logo?480:1400)/bitmap.height)
     canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale))
     canvas.getContext('2d')!.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
     const result=canvas.toDataURL('image/webp',.9)
-    if(!result.startsWith('data:image/webp;'))throw Error('Ce navigateur ne prend pas en charge l’import WebP. Utilisez Chrome ou Edge.')
-    if(result.length>4*1024*1024)throw Error('Image trop lourde après compression.')
+    if(!result.startsWith('data:image/webp;'))throw Error(tr('Ce navigateur ne prend pas en charge l’import WebP. Utilisez Chrome ou Edge.'))
+    if(result.length>4*1024*1024)throw Error(tr('Image trop lourde après compression.'))
     if(session===staged&&$('admin').open)stage(slot,result)
   }catch(e){$('error').textContent=errorText(e)}
   finally{submit.disabled=false}
 }
 for(const dark of [false,true]){
   const group=document.createElement('optgroup')
-  group.label=dark?'Nuit':'Jour'
+  group.label=dark?tr('Nuit'):tr('Jour')
   for(const [id,[label]] of Object.entries(climates)){
     if(!dark&&id==='night')continue
-    group.append(new Option((dark?nightName[id]||label:label)+(dark?' · nuit':' · jour'),picture(id,dark)))
+    group.append(new Option((dark?nightName[id]||label:label)+(dark?' · '+tr('nuit'):' · '+tr('jour')),picture(id,dark)))
   }
   field('scene').append(group);$('photoFor').append(group.cloneNode(true))
 }
@@ -433,6 +451,7 @@ function settings(section='network',preferCloud=false){
   field('live_only').checked=cfg.live_only||!!cfg.ip
   field('ip').dispatchEvent(new Event('input'))
   staged={};editorMedia={...cfg.media}
+  $('screenLanguage').value=languageOf(cfg.screen_language)
   $('walkers').checked=!cfg.hide_friday
   $('photoFor').value='all'
   field('logo').value=cfg.logo||'cmm';field('logo').dispatchEvent(new Event('change'))
@@ -445,8 +464,8 @@ function settings(section='network',preferCloud=false){
   $('adminKey').hidden=!localOnly||!!data.readonly
   $('readOnly').hidden=!localOnly||!data.readonly
   form.querySelector<HTMLButtonElement>('.primary')!.hidden=localOnly&&!!data.readonly
-  $('feedback').textContent=cloud?'Revenez au mode local pour vérifier la réception UDP.':live?'Réception des relevés active.':udpReport(data.station)
-  if(cloud)$('found').textContent='Connecté à '+cloud.device.name+' · '+cloud.device.serial
+  $('feedback').textContent=cloud?tr('Revenez au mode local pour vérifier la réception UDP.'):live?tr('Réception des relevés active.'):udpReport(data.station)
+  if(cloud)$('found').textContent=tr('Connecté à')+' '+cloud.device.name+' · '+cloud.device.serial
   $('disconnect').hidden=!cloud
   tab(section)
   $('admin').showModal()
@@ -467,12 +486,13 @@ form.onsubmit=async e=>{
   e.preventDefault()
   const ip=field('ip').value.trim()
   const cfg:Config={
+    screen_language:languageOf($('screenLanguage').value),
     name:field('name').value.trim(),ip,live_only:field('live_only').checked||!!ip,
     logo:field('logo').value,scene:field('scene').value
   }
   for(const k of ['lat','lon','alt'] as const) cfg[k]=field(k).value===''?null:field(k).valueAsNumber
   const fail=(id:string,msg:string)=>{tab(id);$('error').textContent=msg}
-  if((cfg.lat==null)!==(cfg.lon==null))return fail('location','Renseignez la latitude et la longitude ensemble.')
+  if((cfg.lat==null)!==(cfg.lon==null))return fail('location',tr('Renseignez la latitude et la longitude ensemble.'))
   const token=$('token').value.trim(), remote=$('source').value==='cloud'
   const submit=form.querySelector<HTMLButtonElement>('.primary')!
   submit.disabled=true;$('error').textContent=''
@@ -482,24 +502,24 @@ form.onsubmit=async e=>{
       if(!devices.length&&token!==cloud?.token)await findStations()
       if(!$('admin').open||token!==$('token').value.trim())return
       const device=devices.length?devices[$('devices').selectedIndex]:cloud?.device
-      if(!device)return fail('network','Sélectionnez une station.')
+      if(!device)return fail('network',tr('Sélectionnez une station.'))
       account={token,device}
-    }else if(remote&&!$('network').hidden)return fail('network','Collez votre jeton personnel pour vous connecter à distance.')
+    }else if(remote&&!$('network').hidden)return fail('network',tr('Collez votre jeton personnel pour vous connecter à distance.'))
     cfg.hide_friday=!$('walkers').checked
-    if(cfg.logo==='custom'&&!editorMedia.logo)return fail('design','Choisissez un fichier de logo.')
+    if(cfg.logo==='custom'&&!editorMedia.logo)return fail('design',tr('Choisissez un fichier de logo.'))
     if(standalone){
       cfg.media=editorMedia
-      if(!remote&&!$('network').hidden)return fail('network','Utilisez la page locale pour activer le mode UDP.')
+      if(!remote&&!$('network').hidden)return fail('network',tr('Utilisez la page locale pour activer le mode UDP.'))
       localStorage.massyConfig=JSON.stringify(cfg)
     }else{
       cfg.uploads=staged
       const headers:Record<string,string>={'Content-Type':'application/json'}
       if(localOnly)headers['X-Meteo-Admin']=$('adminSecret').value
       const res=await fetch('/api/config',{method:'POST',headers,body:JSON.stringify(cfg)})
-      if(res.status===413)return fail('design','Les images sont trop lourdes. Enregistrez-les en plusieurs fois.')
-      if(res.status===401)throw Error('Clé d’administration manquante ou incorrecte.')
-      if(res.status===403)throw Error('Enregistrement refusé. Vérifiez la variable METEO_ADMIN_KEY et l’adresse du serveur.')
-      if(!res.ok)throw Error(res.status===400?'Vérifiez les coordonnées et l’adresse IPv4.':'Enregistrement impossible sur le serveur.')
+      if(res.status===413)return fail('design',tr('Les images sont trop lourdes. Enregistrez-les en plusieurs fois.'))
+      if(res.status===401)throw Error(tr('Clé d’administration manquante ou incorrecte.'))
+      if(res.status===403)throw Error(tr('Enregistrement refusé. Vérifiez la variable METEO_ADMIN_KEY et l’adresse du serveur.'))
+      if(!res.ok)throw Error(res.status===400?tr('Vérifiez les coordonnées et l’adresse IPv4.'):tr('Enregistrement impossible sur le serveur.'))
     }
     if(account?.token!==cloud?.token||account?.device.id!==cloud?.device.id)useAccount(account)
     staged={};editorMedia={};$('admin').close()
@@ -568,8 +588,8 @@ async function refresh(){
     if(ticket!==request)return
     online=false;live=false
     $('notice').hidden=false
-    $('message').textContent='Serveur local inaccessible. Nouvelle tentative en cours…'
-    $('status').textContent=demo?'Démo hors ligne':'Hors ligne'
+    $('message').textContent=tr('Serveur local inaccessible. Nouvelle tentative en cours…')
+    $('status').textContent=demo?tr('Démo hors ligne'):tr('Hors ligne')
     $('mode').className=''
     console.error(err)
   }

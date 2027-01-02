@@ -45,6 +45,7 @@ fn snapshot(s: &Station, time: u64) -> Json {
     let recent = |evt: &Json, seconds| timestamp(evt) > time.saturating_sub(seconds);
     let place = |v: f64| (v * 10.).round() / 10.;
     let mut result = json!({
+        "screen_language": s.config.screen_language,
         "now":time, "name":s.config.name, "logo":s.config.logo, "media":s.config.media, "hide_friday":s.config.hide_friday,
         "lat":s.config.lat.map(place), "lon":s.config.lon.map(place),
         "obs":last.map(|row| (0..18).map(|i| if i==16 {Json::Null} else {row[i].clone()}).collect::<Vec<_>>()),
@@ -61,6 +62,7 @@ fn snapshot(s: &Station, time: u64) -> Json {
 
 pub fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     Some(match path {
+        "/i18n.js" => ("text/javascript", include_bytes!("../web/i18n.js")),
         "/weather.js" => ("text/javascript", include_bytes!("../web/weather.js")),
         "/scenes.js" => ("text/javascript", include_bytes!("../web/scenes.js")),
         "/style.css" => ("text/css", include_bytes!("../web/style.css")),
@@ -92,7 +94,14 @@ pub fn serve(server: Server, station: Arc<Mutex<Station>>) {
                 "/" | "/index.html" => (
                     200,
                     "text/html; charset=utf-8",
-                    include_bytes!("../web/public.html").to_vec(),
+                    include_str!("../web/public.html").replacen(
+                        "lang=\"fr\"",
+                        match station.lock().unwrap().config.screen_language {
+                            Language::Fr => "lang=\"fr\"",
+                            Language::En => "lang=\"en\"",
+                            Language::Ar => "lang=\"ar\" dir=\"rtl\"",
+                        }, 1,
+                    ).into_bytes(),
                 ),
                 "/public.css" => (
                     200,
@@ -134,6 +143,25 @@ pub fn serve(server: Server, station: Arc<Mutex<Station>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn screen_language_defaults_to_french_and_survives_reload() {
+        let mut input = json!({"name":"Test","ip":"","live_only":true});
+        let legacy: Config = serde_json::from_value(input.clone()).unwrap();
+        assert_eq!(serde_json::to_value(legacy).unwrap()["screen_language"], "fr");
+        for code in ["fr", "ar", "en"] {
+            input["screen_language"] = json!(code);
+            let config: Config = serde_json::from_value(input.clone()).unwrap();
+            let saved = serde_json::to_vec(&config).unwrap();
+            let station = Station {
+                config: serde_json::from_slice(&saved).unwrap(),
+                ..Station::default()
+            };
+            assert_eq!(snapshot(&station, 100000)["screen_language"], code);
+        }
+        input["screen_language"] = json!("unknown");
+        assert!(serde_json::from_value::<Config>(input).is_err());
+    }
+
     #[test]
     fn rolling_rain_and_curves_share_the_same_window() {
         let mut s = Station::default();

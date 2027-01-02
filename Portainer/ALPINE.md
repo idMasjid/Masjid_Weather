@@ -17,7 +17,7 @@ Le contrôle vérifie le processus, les trois ports, les fichiers de mesures et 
 
 ## 2. Préparer Portainer
 
-Ouvrez le bon environnement Docker, puis **Stacks → Add stack → Git repository**. Remplissez le [formulaire de création](../README.md#portainer) sans déployer. Utilisez exactement le nom `masjid-weather`, le dépôt `https://github.com/idMasjid/Masjid_Weather.git`, la branche `refs/heads/main` et le chemin `Portainer/stack-github.yml`. Utilisez la version `1.5.0` pour cette migration.
+Ouvrez le bon environnement Docker, puis **Stacks → Add stack → Git repository**. Remplissez le [formulaire de création](../README.md#portainer) sans déployer. Utilisez exactement le nom `masjid-weather`, le dépôt `https://github.com/idMasjid/Masjid_Weather.git`, la branche `refs/heads/main` et le chemin `Portainer/stack-github.yml`. Utilisez la version `1.6.0` pour cette migration.
 
 La configuration sauvegardée contient déjà le filtre IP du hub. Pour conserver l’accès en écriture, renseignez `METEO_ADMIN_KEY` en privé dans une session Portainer sécurisée. L’ancienne clé reste dans `/etc/conf.d/meteo-locale`. La pile fonctionne aussi en lecture seule si la variable reste vide. Gardez cette clé hors de Git et des captures d’écran.
 

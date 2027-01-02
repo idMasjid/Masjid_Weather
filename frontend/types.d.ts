@@ -5,7 +5,9 @@ type Reading = [time: number, ...fields: Sample[]]
 type Observation = Reading | []
 type CardId = 2 | 8 | 6 | 10 | 12 | 11 | 9 | 15
 type MediaMap = Record<string, string | number | null>
+type Language = "fr" | "en" | "ar"
 interface Appearance {
+  screen_language?: Language
   name: string
   lat?: Sample
   lon?: Sample
@@ -102,7 +104,7 @@ type Message = {device_id: number} & (
   {type: 'evt_strike' | 'evt_precip', evt: Reading}
 )
 type PageElement<K extends string> =
-  K extends 'metric' | 'devices' | 'photoFor' | 'source' ? HTMLSelectElement :
+  K extends 'uiLanguage' | 'screenLanguage' | 'metric' | 'devices' | 'photoFor' | 'source' ? HTMLSelectElement :
   K extends 'favicon' ? HTMLLinkElement :
   K extends 'project' | 'openScreen' ? HTMLAnchorElement :
   K extends 'token' | 'adminSecret' | 'friday' | 'walkers' | 'logoFile' | 'photoFile' ? HTMLInputElement :

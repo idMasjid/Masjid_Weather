@@ -1,20 +1,24 @@
 'use strict'
 // Les écrans distants suivent l'heure de la mosquée, même avec une horloge système décalée.
-const paris=(options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',...options})
-const fullDay=paris({weekday:'long',day:'numeric',month:'long',year:'numeric'})
-const shortDay=paris({day:'numeric',month:'numeric',year:'numeric'})
-const hoursMinutes=paris({hour:'2-digit',minute:'2-digit'})
-const hhmm=(s:number)=>hoursMinutes.format(date(s))
+// Le calcul solaire garde un calendrier grégorien indépendant de la langue.
+const calendar=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'numeric',year:'numeric'})
+function displayFormats(){
+  const paris=(options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Paris',...options})
+  return {fullDay:paris({weekday:'long',day:'numeric',month:'long',year:'numeric'}),
+          hoursMinutes:paris({hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}
+}
+let formats=displayFormats()
+const hhmm=(s:number)=>formats.hoursMinutes.format(date(s))
 const put=(id:string,t:string)=>{if($(id).textContent!==t)$(id).textContent=t}
 let packet:Partial<PublicData>={}, received=0, connected=false, fetching=false, previous=''
 function display(){
   const elapsed=(performance.now()-received)/1000
   const now=packet.now?packet.now+elapsed:Date.now()/1000
-  const d=date(now), [day,month,year]=shortDay.format(d).split('/').map(Number)
+  const d=date(now), [day,month,year]=calendar.format(d).split('/').map(Number)
   const [rise,set]=sunlight(new Date(year,month-1,day,12),packet.lat??48.722524,packet.lon??2.262371)
   const dark=rise==null||set==null||now<rise||now>=set
   document.body.classList.toggle('dark',dark)
-  put('today',fullDay.format(d))
+  put('today',formats.fullDay.format(d))
   put('bigTime',hhmm(now))
   put('rise',rise?hhmm(rise):'—')
   put('set',set?hhmm(set):'—')
@@ -24,12 +28,12 @@ function display(){
   const live=connected&&elapsed<25&&delay<=grace
   const r:Observation=obs&&delay<=Math.max(900,2*grace)?obs:[]
   const valid=!!r.length
-  const key=[packet.now,connected,live,valid,dark,day,now-(packet.wind?.[0]??0)<15,now-(packet.flash?.[0]??0)<600].join('|')
+  const key=[language,packet.now,connected,live,valid,dark,day,now-(packet.wind?.[0]??0)<15,now-(packet.flash?.[0]??0)<600].join('|')
   if(key===previous)return
   previous=key
-  const city=packet.name?.trim()||'Station météo'
+  const city=packet.name?.trim()||tr('Station météo')
   if(packet.now){
-    document.title='Météo · '+city
+    document.title=tr('Météo')+' · '+city
     const logo=packet.logo||'cmm', custom=imageFor(packet,'logo')
     const url=logo==='custom'?custom:logo==='cmm'?'cmm-blanc.png':''
     const img=$('identityLogo')
@@ -51,14 +55,14 @@ function display(){
   $('banner').classList.toggle('noData',!valid)
   put('number',num(r[7])?fmt(r[7],1):'—')
   $('temperature').hidden=!valid
-  put('summary',!valid?'Météo locale':climates[state]?.[0]||'Ciel indéterminé')
+  put('summary',!valid?tr('Météo locale'):tr(climates[state]?.[0]||'Ciel indéterminé'))
   const felt=derived(r).felt
-  put('apparent',valid?(num(felt)?'Ressenti '+unit(felt,'°C',1):''):
-    !connected?'Reconnexion en cours…':obs?'Dernières mesures trop anciennes':'En attente des premières mesures')
+  put('apparent',valid?(num(felt)?tr('Ressenti')+' '+unit(felt,'°C',1):''):
+    !connected?tr('Reconnexion en cours…'):obs?tr('Dernières mesures trop anciennes'):tr('En attente des premières mesures'))
   $('reception').classList.toggle('live',live)
   const last=obs?hhmm(obs[0]):''
-  put('last',live?'En direct · Relevé à '+last:obs?'Signal interrompu · Dernier relevé à '+last:
-    connected?'Station en attente':'Station indisponible')
+  put('last',live?tr('En direct · Relevé à')+' '+last:obs?tr('Signal interrompu · Dernier relevé à')+' '+last:
+    connected?tr('Station en attente'):tr('Station indisponible'))
   drawCards(r,valid?packet:{},wind,strike,state,!live)
 }
 async function requestWeather(){
@@ -70,6 +74,12 @@ async function requestWeather(){
     if(!response.ok)throw Error()
     const result:PublicData=await response.json()
     if(!num(result.now))throw Error()
+    const next=languageOf(result.screen_language)
+    if(next!==language){
+      translateMarkup(next)
+      formats=displayFormats()
+      renderGrid()
+    }
     packet=result;received=performance.now();connected=true
   }catch{connected=false}
   finally{clearTimeout(timeout);fetching=false;display()}

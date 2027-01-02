@@ -7,6 +7,7 @@
   <title>Météo · Mosquée de Massy</title>
   <link id="favicon" rel="icon" href="cmm.png">
   <link rel="stylesheet" href="style.css">
+  <script defer src="i18n.js"></script>
   <script defer src="scenes.js"></script>
   <script defer src="weather.js"></script>
   <script defer src="app.js"></script>
@@ -39,6 +40,10 @@
         <div id="choices"></div>
         <label class="check"><input id="friday" type="checkbox">Vendredi · Joumou’a</label>
       </div>
+      <label class="localePicker" title="Langue de la console">
+        <span id="languageCode" aria-hidden="true">FR</span>
+        <select id="uiLanguage" aria-label="Langue de la console"><option lang="fr" value="fr">Français</option><option lang="en" value="en">English</option><option lang="ar" value="ar">العربية</option></select>
+      </label>
       <span class="divider"></span>
       <button class="tool" id="theme" aria-label="Mode sombre"></button>
       <button class="tool settings" aria-label="Paramètres de la station" title="Paramètres"><i data-icon="settings"></i></button>
@@ -73,7 +78,7 @@
     <div class="panel">
       <div class="chartHead">
         <select id="metric" aria-label="Mesure"></select>
-        <div class="period"><button>1 h</button><button>6 h</button><button class="active">24 h</button></div>
+        <div class="period"><button data-hours="1">1 h</button><button data-hours="6">6 h</button><button class="active" data-hours="24">24 h</button></div>
       </div>
       <div id="stats"></div><div id="plot"></div>
       <p id="count"></p>
@@ -113,7 +118,7 @@
       </div>
       <div id="local">
         <div id="localFields">
-          <label>Adresse IPv4 du hub<input name="ip" inputmode="decimal" placeholder="Détection automatique"></label>
+          <label>Adresse IPv4 du hub<input name="ip" dir="ltr" inputmode="decimal" placeholder="Détection automatique"></label>
           <p>Le hub diffuse en UDP sur le port 50222. L’adresse filtre les messages reçus sur le réseau local. Laissez ce champ vide pour détecter la première sonde.</p>
           <p id="feedback"></p>
           <label class="check"><input name="live_only" type="checkbox">Attendre la sonde sans afficher de démo</label>
@@ -125,7 +130,7 @@
       </div>
     </div>
     <div id="location" class="tab" hidden>
-    <label>Nom du lieu<input name="name" maxlength="60" placeholder="Ma station"></label>
+    <label>Nom du lieu<input name="name" dir="auto" maxlength="60" placeholder="Ma station"></label>
     <div class="coords">
       <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" placeholder="48,7225"></label>
       <label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" placeholder="2,2624"></label>
@@ -135,6 +140,10 @@
     <p>L’altitude permet d’estimer la pression au niveau de la mer.</p>
     </div>
     <div id="design" class="tab" hidden>
+      <div id="screenSettings">
+        <label>Langue des écrans publics<select id="screenLanguage"><option lang="fr" value="fr">Français</option><option lang="en" value="en">English</option><option lang="ar" value="ar">العربية</option></select></label>
+        <p>Après enregistrement, tous les écrans connectés changent de langue. La console garde sa propre langue.</p>
+      </div>
       <label>Logo et icône de l’onglet<select name="logo"><option value="cmm">Conseil des Musulmans à Massy</option><option value="tempest">Tempest</option><option value="custom">Mon logo</option><option value="none">Sans logo</option></select></label>
       <div id="logos"><img src="cmm.png" alt="CMM"><span></span></div>
       <div class="importRow"><button class="secondary" type="button" id="importLogo">Importer un logo</button><button type="button" id="clearLogo">Retirer</button></div>

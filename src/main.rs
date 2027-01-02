@@ -26,8 +26,19 @@ fn save(file: &str, data: &impl Serialize) -> io::Result<()> {
     fs::rename(temp, file)
 }
 
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Language {
+    #[default]
+    Fr,
+    En,
+    Ar,
+}
+
 #[derive(Default, Deserialize, Serialize)]
 struct Config {
+    #[serde(default)]
+    screen_language: Language,
     name: String,
     ip: String,
     lat: Option<f64>,

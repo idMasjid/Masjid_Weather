@@ -54,14 +54,14 @@ const climates:Record<string,[string,string]> = {
 }
 const list = (n:number,fn:(i:number)=>string)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const num = (v:unknown):v is number => Number.isFinite(v)
-const fmt = (n:unknown,d=0)=>num(n)?n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
-const unit = (v:unknown,u:string,d=0)=>num(v)?`${fmt(v,d)} ${u}`:'—'
+const fmt = (n:unknown,d=0)=>num(n)?n.toLocaleString(locale(),{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
+const unit = (v:unknown,u:string,d=0)=>num(v)?`${fmt(v,d)} ${tr(u)}`:'—'
 const km = (v:unknown)=>num(v)?v*3.6:null
 const value = (r:Observation,k:number)=>k<=3?km(r[k]):k===14&&!r[15]?null:r[k]
 const date = (t:number)=>new Date(t*1000)
-const clock = (t:number)=>date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
-const stamp = (t?:Sample)=>t?date(t).toLocaleString('fr-FR'):'—'
-const compass = (a?:Sample)=>num(a)?['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8]+' · '+fmt(a)+'°':'—'
+const clock = (t:number)=>date(t).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+const stamp = (t?:Sample)=>t?date(t).toLocaleString(locale(),{hourCycle:'h23'}):'—'
+const compass = (a?:Sample)=>num(a)?tr(['N','NE','E','SE','S','SO','O','NO'][Math.round(a/45)%8])+' · '+fmt(a)+'°':'—'
 const sum = (a:number[])=>a.length?a.reduce((s,n)=>s+n,0):null
 
 const massyDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',weekday:'short'})
@@ -177,9 +177,9 @@ function animateReading(card:HTMLElement,k:CardId,n:Sample|undefined,strength:nu
   if(k===10)style.setProperty('--sun',['#4acb86','#efb327','#ff932f','#ff5959','#a366df'][[3,6,8,11].filter(x=>(n??0)>=x).length])
 }
 
-const dial=`<svg viewBox="-60 -60 120 120" class="dial">
+const dial=()=>`<svg viewBox="-60 -60 120 120" class="dial">
   ${list(60,i=>`<path transform="rotate(${i*6})" d="M0 -55v${i%5?4:8}" opacity="${i%5?.4:.9}"/>`)}
-  <text y="-33" fill="#ed6961">N</text><text x="37" y="4">E</text><text y="41">S</text><text x="-37" y="4">O</text>
+  <text y="-33" fill="#ed6961">${tr('N')}</text><text x="37" y="4">${tr('E')}</text><text y="41">${tr('S')}</text><text x="-37" y="4">${tr('O')}</text>
   <g id="needle"><path fill="var(--accent)" d="M0-33 7 0H-7Z"/><path fill="#cad4de" d="M0 33 7 0H-7Z"/><circle r="4" fill="white"/></g></svg>`
 const waves=`<svg class="waves" viewBox="0 0 300 58" preserveAspectRatio="none">
   ${[0,1,2].map(i=>`<path d="M0 ${14+9*i}q37 -13 75 0t75 0t75 0t75 0t75 0t75 0t75 0t75 0V80H0Z"/>`).join('')}</svg>`
@@ -196,12 +196,15 @@ const hills=`<svg class="hills" viewBox="0 0 300 70" preserveAspectRatio="none">
 // Même carte sur les deux écrans. Seule la console ouvre une fiche au clic.
 const interactive=!!$('cards'), tile=interactive?'button':'article'
 const grid=$('cards')||$('observations')
-const illustrations:Partial<Record<CardId,string>>={2:dial,8:waves,10:uvBar,11:arc,15:hills}
-grid.innerHTML=cards.map(k=>`<${tile} class="card m${k}" id="c${k}">
-  <span class="label"><i>${icon(metrics[k][1])}</i>${metrics[k][0]}${interactive?icon('expand'):''}</span>
-  ${instrument(k)}<span class="reading" id="v${k}"></span><span class="level" id="l${k}"></span><span class="sub" id="s${k}"></span>
-  <span id="viz${k}">${illustrations[k]||''}</span>
-  </${tile}>`).join('')
+function renderGrid(){
+  const illustrations:Partial<Record<CardId,string>>={2:dial(),8:waves,10:uvBar,11:arc,15:hills}
+  grid.innerHTML=cards.map(k=>`<${tile} class="card m${k}" id="c${k}">
+    <span class="label"><i>${icon(metrics[k][1])}</i>${tr(metrics[k][0])}${interactive?icon('expand'):''}</span>
+    ${instrument(k)}<span class="reading" id="v${k}"></span><span class="level" id="l${k}"></span><span class="sub" id="s${k}"></span>
+    <span id="viz${k}">${illustrations[k]||''}</span>
+    </${tile}>`).join('')
+}
+renderGrid()
 function setHTML(el:HTMLElement,html:string){
   if(el.dataset.last===html)return
   el.dataset.last=html
@@ -228,17 +231,18 @@ function drawCards(r:Observation,stats:Partial<Stats>,rapid:Reading|null|undefin
   const dir=rapid?.[2]??r[4], speed=km(rapid?.[1]??r[2]), uv=r[10]
   const {rain24:rain,strikes24:strikes,trend:delta,pressure,plots}=stats
   const wind=compass(dir)
-  const trend=!num(delta)?'Tendance indisponible':Math.abs(delta)<.3?icon('flat')+'Stable':
-    delta>0?icon('up')+'En hausse':`<span class="fall">${icon('up')}</span>En baisse`
-  const subs:Partial<Record<CardId,string>>={2:`${wind}<span>Rafale max. ${unit(km(r[3]),'km/h',0)}</span>`,8:`Point de rosée ${unit(derived(r).dew,'°C',1)}`,
-    6:trend,12:'Cumul sur 24 h',15:'Cumul sur 24 h'}
-  if(num(strike?.[1]))subs[15]='Dernier éclair à '+unit(strike[1],'km')
+  const trend=!num(delta)?tr('Tendance indisponible'):Math.abs(delta)<.3?icon('flat')+tr('Stable'):
+    delta>0?icon('up')+tr('En hausse'):`<span class="fall">${icon('up')}</span>${tr('En baisse')}`
+  const subs:Partial<Record<CardId,string>>={2:`${wind}<span>${tr('Rafale max.')} ${unit(km(r[3]),'km/h',0)}</span>`,8:`${tr('Point de rosée')} ${unit(derived(r).dew,'°C',1)}`,
+    6:trend,12:tr('Cumul sur 24 h'),15:tr('Cumul sur 24 h')}
+  if(num(strike?.[1]))subs[15]=tr('Dernier éclair à')+' '+unit(strike[1],'km')
   for(const k of cards){
     const [, ,u,d]=metrics[k], n=(k===2?speed:k===12?rain:k===15?strikes:null)??r[k]
     const [strength,label]=num(n)?intensity(k,n,r,strikes,!!strike,mode,pressure):[0,'Indisponible']
     animateReading($('c'+k),k,n,strength,paused)
-    setHTML($('v'+k),`${fmt(n,k===12?1:d)} <em>${k===15?((n??0)>1?'impacts':'impact'):u}</em>`)
-    setHTML($('l'+k),label)
+    const plural=language==='ar'?num(n)&&n%100>=3&&n%100<=10:language==='en'?n!==1:(n??0)>1
+    setHTML($('v'+k),`${fmt(n,k===12?1:d)} <em>${tr(k===15?(plural?'impacts':'impact'):u)}</em>`)
+    setHTML($('l'+k),tr(label))
     setHTML($('s'+k),num(n)?subs[k]||'':'')
     $('viz'+k).hidden=!num(n)
   }
