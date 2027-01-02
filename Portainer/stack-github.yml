@@ -1,0 +1,22 @@
+services:
+  meteo:
+    image: ghcr.io/idmasjid/masjid_weather@sha256:31334d81b511be0c9741392b8faec44f3b425ccf090613b1ece78d690a36cf7c
+    pull_policy: always
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      METEO_LISTEN: "0.0.0.0:8787"
+      METEO_PUBLIC_PORT: "8788"
+      METEO_NAME: "Masjid Massy"
+      TEMPEST_HUB_IP: "${TEMPEST_HUB_IP:-}"
+      METEO_ADMIN_KEY: "${METEO_ADMIN_KEY:-}"
+    volumes:
+      - mesures:/data
+
+volumes:
+  mesures:
