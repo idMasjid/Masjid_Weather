@@ -1,10 +1,28 @@
 # Masjid Weather
 
-Tableau météo local pour station Tempest et écrans d’affichage dynamique. Le serveur Rust reçoit directement les observations du hub sur UDP 50222. Une fois l’image installée, la collecte et l’affichage fonctionnent sans connexion à un service météo externe.
+**Français** · [English](README.en.md) &nbsp; | &nbsp; [Station compatible](#station-compatible) · [Personnalisation](#personnalisation) · [Installation](#installer-masjid-weather)
 
-![Projection de jour avec relevés simulés](Apercus/Projection-jour-simulation.png)
+**Masjid Weather est un tableau de bord météo local conçu pour la mosquée de Massy.** Il permet aux visiteurs de consulter les conditions mesurées sur place. Les autres mosquées et lieux de culte peuvent adapter l’affichage à leur établissement en choisissant leur nom, leur logo et leurs photos dans la console, sans modifier le code.
 
-[Aperçu nocturne](Apercus/Projection-nuit-simulation.png) · [Vue mobile](Apercus/Mobile-simulation.png) · [Cartes de la console](Apercus/Console-simulation.png). Tous les aperçus utilisent des mesures simulées.
+L’écran public s’adapte aux téléviseurs du hall, aux écrans géants, aux ordinateurs et aux smartphones. Il affiche la température, le ressenti et huit cartes animées qui détaillent le vent, l’humidité, la pression, l’indice UV, les précipitations, le rayonnement solaire, la luminosité et la foudre.
+
+![Écran public de jour avec la mosquée de Massy et les huit cartes météo](Apercus/Projection-jour-simulation.png)
+
+[Vue de nuit](Apercus/Projection-nuit-simulation.png) · [Vue mobile](Apercus/Mobile-simulation.png) · [Cartes de la console](Apercus/Console-simulation.png)
+
+Les aperçus utilisent des mesures simulées.
+
+## Station compatible
+
+Utilisez une **[station météo Tempest de WeatherFlow](https://shop.tempest.earth/products/tempest)** avec sa sonde extérieure Tempest (numéro de série commençant par `ST-`) et son **hub Wi-Fi** intérieur.
+
+La sonde transmet ses mesures au hub. Le hub les diffuse sur le réseau local via **UDP 50222**. Masjid Weather reçoit ces messages sur un serveur Linux et fournit deux pages web. Une fois la station configurée, l’application collecte et affiche les relevés sans contacter un service météo externe. Aucune clé API Tempest n’est nécessaire.
+
+Le serveur attend les observations complètes `obs_st` et utilise `rapid_wind` pour le vent instantané. Les anciennes sondes WeatherFlow AIR et SKY, qui envoient `obs_air` et `obs_sky`, ne sont pas prises en charge. [Référence du protocole UDP Tempest](https://weatherflow.github.io/Tempest/api/udp/v171/)
+
+## Écran public et console
+
+Après l’[installation](#installer-masjid-weather), remplacez `IP_DU_SERVEUR` par l’adresse de la machine qui héberge Masjid Weather. Pour l’affichage dynamique, ajoutez l’adresse du **port 8788** comme page web dans votre logiciel de diffusion.
 
 | Usage | Adresse sur le réseau local |
 | --- | --- |
@@ -13,9 +31,24 @@ Tableau météo local pour station Tempest et écrans d’affichage dynamique. L
 | État de la réception UDP | `http://IP_DU_SERVEUR:8787/api/udp` |
 | Version et mesures publiques | `http://IP_DU_SERVEUR:8788/meteo.json` |
 
+## Personnalisation
+
+Ouvrez la console sur le port **8787**, puis **Paramètres**. Les modifications s’appliquent à tous les écrans reliés au serveur.
+
+1. Dans **Lieu**, saisissez le nom à afficher et les coordonnées de votre bâtiment. La latitude et la longitude servent au calcul du lever et du coucher du soleil. L’altitude est facultative.
+2. Dans **Apparence**, importez votre logo ou choisissez **Aucun**. Le logo personnalisé sert aussi d’icône d’onglet.
+3. Choisissez **Tous les temps · fond commun** et importez une photo de votre édifice. Vous pouvez ensuite remplacer le fond pour une condition précise parmi les 19 décors de jour et de nuit. Les images JPEG, PNG et WebP sont acceptées. Un panorama au format 3:1 est recommandé.
+4. Cochez ou décochez **Afficher les fidèles le vendredi** selon les usages de votre lieu de culte. Saisissez votre clé d’administration et cliquez sur **Enregistrer**.
+
+Par exemple, une seule photo de votre bâtiment suffit pour remplacer les illustrations de Massy. Si vous ajoutez ensuite une vue de nuit sous la pluie, elle apparaîtra uniquement dans ces conditions. Le fond commun restera visible le reste du temps.
+
+> **Clé d’administration** — Sur le serveur Docker, `METEO_ADMIN_KEY` autorise l’enregistrement des paramètres. Sans cette clé, les réglages restent en lecture seule. La collecte et l’écran public continuent de fonctionner. Gardez cette clé hors de GitHub.
+
+> **Langue et heure** — L’interface est en français. L’horloge publique et l’animation du vendredi utilisent le fuseau `Europe/Paris`, même lorsque vous changez les coordonnées.
+
 ## Installer Masjid Weather
 
-Choisissez **une seule méthode par serveur Linux**. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable). Les trois utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.5.0`.
+Choisissez **une seule méthode par serveur Linux**. Portainer, Docker et Docker Compose utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.5.0`. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable).
 
 | Vous disposez de… | Procédure |
 | --- | --- |
@@ -51,6 +84,8 @@ La publication sur GitHub met l’image à disposition dans le registre `ghcr.io
 
 4. Dans **Environment variables**, ajoutez `METEO_ADMIN_KEY` avec une valeur longue, aléatoire et privée. Pour sélectionner un hub précis, ajoutez `TEMPEST_HUB_IP` avec son adresse IPv4. Laissez cette variable vide pour la détection automatique. Sans `METEO_ADMIN_KEY`, les réglages restent en lecture seule. La version par défaut est `1.5.0`.
 5. Cliquez sur **Deploy the stack**. Dans **Containers**, recherchez le service `meteo`, généralement nommé `masjid-weather-meteo-1`. Dans **Images**, cherchez `masjid_weather` avec un trait de soulignement. [Vérifiez les deux pages](#verification).
+
+Pour mettre à jour une pile Git, attendez la réussite de [GitHub Actions](https://github.com/idMasjid/Masjid_Weather/actions), puis ouvrez la pile et choisissez **Pull and redeploy** avec le téléchargement de l’image activé. Si vous avez fixé `METEO_TAG`, actualisez sa valeur avant le redéploiement. Conservez le volume monté sur `/data`.
 
 **Autre possibilité** — Dans **Stacks → Add stack → Web editor**, collez le contenu du [fichier de pile](https://raw.githubusercontent.com/idMasjid/Masjid_Weather/main/Portainer/stack-github.yml), puis suivez les étapes 4 et 5.
 
@@ -160,11 +195,11 @@ Sauvegardez le volume monté sur `/data` pour conserver les réglages, les image
 
 ## Comprendre l’affichage
 
-Les deux vues interrogent la station toutes les trois secondes. Elles partagent les mêmes cartes, animations et graphiques. Le vent rapide laisse place à la moyenne du relevé après 15 secondes sans nouvel échantillon. La rafale maximale concerne le dernier intervalle de mesure. La boussole indique la provenance du vent.
+Les deux vues actualisent les données auprès du serveur toutes les trois secondes. Elles partagent les mêmes cartes, animations et graphiques. Après 15 secondes sans nouvel échantillon de vent instantané, la carte affiche la vitesse moyenne du dernier relevé. La rafale maximale concerne le dernier intervalle de mesure. La boussole indique la provenance du vent.
 
 Le cumul des précipitations et le nombre d’impacts couvrent les 24 dernières heures de données disponibles. Les 48 barres représentent chacune une demi-heure. Une interruption de collecte peut rendre ces cumuls incomplets. La pression affichée est locale. La tendance utilise jusqu’à trois heures de mesures. Les conditions du ciel sont estimées à partir des capteurs.
 
-L’écran public passe en mode nuit au coucher du soleil. La console permet de personnaliser le lieu, le logo, les 19 décors et l’animation du vendredi. Les simulations restent dans la console. L’écran public indique l’attente ou la perte de signal et masque les mesures trop anciennes.
+L’écran public passe en mode nuit au coucher du soleil. Dans la console, vous pouvez consulter l’historique, exporter les mesures en CSV et simuler différentes conditions météo. Les simulations restent dans la console. L’écran public indique l’attente ou la perte de signal et masque les mesures trop anciennes.
 
 ## Développement
 
@@ -181,6 +216,6 @@ cargo run --release --locked
 
 En local, les deux adresses utilisent `127.0.0.1` par défaut. La commande `npm run standalone` produit le fichier autonome de démonstration. Pour reconstruire l’image sur une machine disposant de Docker Buildx, utilisez `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.5.0 .` ou remplacez `amd64` par `arm64`.
 
-Le [workflow de publication](.github/workflows/image.yml) utilise la version de Cargo.toml, le SHA du commit et le tag `latest`. Pour une nouvelle version, actualisez Cargo.toml, Cargo.lock et le tag par défaut de la pile. Vérifiez le succès de la construction dans [Actions](https://github.com/idMasjid/Masjid_Weather/actions).
+Le [workflow de publication](.github/workflows/image.yml) utilise la version de `Cargo.toml`, le SHA du commit et le tag `latest`. Pour une nouvelle version, actualisez `Cargo.toml`, `Cargo.lock` et le tag par défaut de la pile. Vérifiez le succès de la construction dans [Actions](https://github.com/idMasjid/Masjid_Weather/actions).
 
 [Protocole UDP Tempest](https://weatherflow.github.io/Tempest/api/udp/v171/) · [Logo du CMM](https://mosquee-massy.fr/index.php/aboutCmm) · [Licence de Manrope](web/Manrope-LICENSE.txt)
