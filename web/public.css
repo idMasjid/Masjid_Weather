@@ -182,6 +182,7 @@
   #observations{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
   .display main{grid-template-rows:35% minmax(0,1fr) auto}
 }
+::view-transition-group(root){animation-duration:420ms;animation-timing-function:ease-in-out}
 @media(prefers-reduced-motion:reduce){.display *{animation:none!important;transition:none!important}}
 /* Conserver le panorama à droite et les informations sur la partie ombrée. */
 [dir=rtl] #banner{direction:ltr}

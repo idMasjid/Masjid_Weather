@@ -444,6 +444,11 @@ $('find').onclick=async()=>{
   $('token').dispatchEvent(new Event('input'))
   try{await findStations()}catch(err){$('error').textContent=errorText(err)}
 }
+const screenLanguage=$('screenLanguage'), screenSeconds=$('screenSeconds')
+function showRotation(){
+  $('screenRotation').hidden=screenSeconds.disabled=screenLanguage.value!=='auto'
+}
+screenLanguage.onchange=showRotation
 function settings(section='network',preferCloud=false){
   if(!data)return
   const cfg=data.station.config
@@ -451,7 +456,9 @@ function settings(section='network',preferCloud=false){
   field('live_only').checked=cfg.live_only||!!cfg.ip
   field('ip').dispatchEvent(new Event('input'))
   staged={};editorMedia={...cfg.media}
-  $('screenLanguage').value=languageOf(cfg.screen_language)
+  screenLanguage.value=cfg.screen_rotation_seconds?'auto':languageOf(cfg.screen_language)
+  screenSeconds.valueAsNumber=cfg.screen_rotation_seconds??5
+  showRotation()
   $('walkers').checked=!cfg.hide_friday
   $('photoFor').value='all'
   field('logo').value=cfg.logo||'cmm';field('logo').dispatchEvent(new Event('change'))
@@ -481,12 +488,13 @@ all<HTMLDialogElement>('dialog').forEach(d=>d.onclick=e=>{
   const {left,right,top,bottom}=d.getBoundingClientRect()
   if(e.target===d&&(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)) d.close()
 })
-form.addEventListener('invalid',()=>tab('location'),true)
+form.addEventListener('invalid',e=>tab(e.target===screenSeconds?'design':'location'),true)
 form.onsubmit=async e=>{
   e.preventDefault()
   const ip=field('ip').value.trim()
   const cfg:Config={
-    screen_language:languageOf($('screenLanguage').value),
+    screen_language:languageOf(screenLanguage.value),
+    screen_rotation_seconds:screenLanguage.value==='auto'?screenSeconds.valueAsNumber:null,
     name:field('name').value.trim(),ip,live_only:field('live_only').checked||!!ip,
     logo:field('logo').value,scene:field('scene').value
   }

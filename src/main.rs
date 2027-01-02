@@ -39,6 +39,8 @@ enum Language {
 struct Config {
     #[serde(default)]
     screen_language: Language,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    screen_rotation_seconds: Option<u16>,
     name: String,
     ip: String,
     lat: Option<f64>,
@@ -60,6 +62,7 @@ struct Config {
 impl Config {
     fn valid(&self) -> bool {
         self.media.keys().all(|k|media::valid(k))
+            && self.screen_rotation_seconds.is_none_or(|s| (1..=3600).contains(&s))
             && self.name.chars().count() <= 60
             && (self.ip.is_empty() || self.ip.parse::<Ipv4Addr>().is_ok())
             && self.lat.is_some() == self.lon.is_some()

@@ -6,7 +6,7 @@ die() { echo "$*" >&2; exit 1; }
 svc=meteo-locale
 src=/var/lib/meteo-locale
 volume=masjid-weather_mesures
-image=ghcr.io/idmasjid/masjid_weather:1.6.1
+image=ghcr.io/idmasjid/masjid_weather:1.7.0
 helper=alpine:3.22
 [ "$(id -u)" -eq 0 ] && [ -f /etc/alpine-release ] || die "Lancer sur Alpine avec les droits root."
 [ -S /var/run/docker.sock ] || die "Docker local indisponible."

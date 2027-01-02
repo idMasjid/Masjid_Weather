@@ -75,12 +75,13 @@ As of version 1.6.0, both pages support [French](Apercus/Projection-jour-simulat
 
 - **Admin console** — Use **FR / EN / ع** at the top of the page. This preference stays in the administrator’s browser.
 - **Public displays** — On port 8787, open **Settings → Appearance → Public display language**. Choose a language, enter the admin key and click **Save**. All displays on port 8788 apply the new language on the next data refresh, usually within three seconds. The setting is stored in `station.json`.
+- **Automatic rotation** — In the same menu, select **Automatic rotation**, set **Seconds per language** and save. Starting with version 1.7.0, the display fades from French to Arabic to English and repeats. The default is **5 seconds per language**, or 15 seconds per cycle. Choose any whole number from 1 to 3,600. To stop the rotation, save a single language. The console stays in your preferred language.
 
 After upgrading from an earlier release, reload any open pages once. Your venue name stays as entered. Changing languages keeps the public clock and Friday animation on `Europe/Paris` time.
 
 ## Install Masjid Weather
 
-Choose **one installation method per Linux server**. The examples use a single Docker image for AMD64 and ARM64, `ghcr.io/idmasjid/masjid_weather:1.6.1`. If you already tried installing the app, start with [troubleshooting](#missing-image-or-container).
+Choose **one installation method per Linux server**. The examples use a single Docker image for AMD64 and ARM64, `ghcr.io/idmasjid/masjid_weather:1.7.0`. If you already tried installing the app, start with [troubleshooting](#missing-image-or-container).
 
 | Your setup | Instructions |
 | --- | --- |
@@ -168,13 +169,13 @@ After [preparing the server](#en-preparation), start a standalone container. Dat
 
 ```sh
 cd /opt/masjid-weather
-docker pull ghcr.io/idmasjid/masjid_weather:1.6.1
+docker pull ghcr.io/idmasjid/masjid_weather:1.7.0
 docker run -d --name masjid-weather \
   --network host --restart unless-stopped --init \
   --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --env-file .env \
   --mount type=volume,source=masjid-weather-data,target=/data \
-  ghcr.io/idmasjid/masjid_weather:1.6.1
+  ghcr.io/idmasjid/masjid_weather:1.7.0
 docker ps -a --filter name=masjid-weather
 docker logs --tail 30 masjid-weather
 ```
@@ -194,7 +195,7 @@ docker compose ps -a
 docker compose logs --tail 30 meteo
 ```
 
-To pause and resume collection, use `docker compose stop` and `docker compose start`. To upgrade, set `METEO_TAG` in `.env` to a published version, for example `METEO_TAG=1.6.1`, then run `docker compose up -d` from the same directory. The stack requests an image pull on each deployment. Keep the directory and volume. Avoid `docker compose down -v` because it removes the data volume. [Compose reference](https://docs.docker.com/reference/cli/docker/compose/up/)
+To pause and resume collection, use `docker compose stop` and `docker compose start`. To upgrade, set `METEO_TAG` in `.env` to a published version, for example `METEO_TAG=1.7.0`, then run `docker compose up -d` from the same directory. The stack requests an image pull on each deployment. Keep the directory and volume. Avoid `docker compose down -v` because it removes the data volume. [Compose reference](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 <a id="en-verification"></a>
 
@@ -227,7 +228,7 @@ docker volume ls --format '{{.Name}}' | grep -Ei 'mesures|masjid|meteo|tempest|w
 | Only the image is present | Deploy the stack or start the container using one of the methods above. |
 | No weather entries appear | Check the host, existing stacks and the native Alpine service before starting a new installation. |
 | `Exited` or `Restarting` | Check **Containers → Logs** or run `docker logs --tail 50 CONTAINER_NAME`. On Alpine, use `netstat -ln` to check whether ports 8787, 8788 or 50222 are in use. |
-| Image download fails | Run `docker pull ghcr.io/idmasjid/masjid_weather:1.6.1` on this host. Check DNS resolution and outbound HTTPS access to GitHub. For access errors, see the [registry guide](Portainer/MISE-A-JOUR.md) (French). |
+| Image download fails | Run `docker pull ghcr.io/idmasjid/masjid_weather:1.7.0` on this host. Check DNS resolution and outbound HTTPS access to GitHub. For access errors, see the [registry guide](Portainer/MISE-A-JOUR.md) (French). |
 | The pages load but the station is waiting for data | Check the hub IP filter, VLAN, Wi-Fi isolation and UDP port 50222. A `hub_status` message alone does not carry the eight readings. |
 
 To monitor reception for two minutes, run `docker exec masjid-weather /meteo --udp` or `docker compose exec -T meteo /meteo --udp` depending on how you deployed the app. For a Portainer stack, replace `masjid-weather` in the `docker exec` command with the actual container name. The minimal image has no shell.
@@ -258,7 +259,7 @@ cargo test --locked
 cargo run --release --locked
 ```
 
-Both local URLs default to `127.0.0.1`. Run `npm run standalone` to generate the standalone demo page. To rebuild the image with Docker Buildx, run `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.6.1 .` or replace `amd64` with `arm64`.
+Both local URLs default to `127.0.0.1`. Run `npm run standalone` to generate the standalone demo page. To rebuild the image with Docker Buildx, run `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.7.0 .` or replace `amd64` with `arm64`.
 
 The [publishing workflow](.github/workflows/image.yml) tags the image with the version in `Cargo.toml`, the commit SHA and `latest`. For a new release, update `Cargo.toml`, `Cargo.lock` and the version in the Compose template, migration script and installation examples. Check that the build succeeds in [Actions](https://github.com/idMasjid/Masjid_Weather/actions).
 
@@ -340,12 +341,13 @@ Depuis la version 1.6.0, les deux pages proposent le [français](Apercus/Project
 
 - **Console** — Utilisez le sélecteur **FR / EN / ع** en haut de la page. Ce choix reste dans le navigateur de l’administrateur.
 - **Écrans publics** — Sur le port 8787, ouvrez **Paramètres → Apparence → Langue des écrans publics**. Choisissez la langue, saisissez la clé d’administration puis cliquez sur **Enregistrer**. Tous les écrans sur le port 8788 appliquent le choix à la prochaine actualisation des données, normalement sous trois secondes. Le réglage persiste dans `station.json`.
+- **Alternance automatique** — Dans le même menu, choisissez **Alternance automatique**, réglez **Secondes par langue** puis enregistrez. Depuis la version 1.7.0, l’écran passe en fondu du français à l’arabe, puis à l’anglais, et recommence. La durée par défaut est de **5 secondes par langue**, soit 15 secondes par cycle. Saisissez un nombre entier de 1 à 3 600. Pour arrêter l’alternance, choisissez une langue fixe et enregistrez. La console conserve sa propre langue.
 
 Après une mise à jour depuis une version antérieure, rechargez une fois les pages déjà ouvertes. Le nom du lieu reste celui que vous avez saisi. La langue ne change pas le fuseau `Europe/Paris` utilisé pour l’horloge publique et l’animation du vendredi.
 
 ## Installer Masjid Weather
 
-Choisissez **une seule méthode par serveur Linux**. Les exemples utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.6.1`. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable).
+Choisissez **une seule méthode par serveur Linux**. Les exemples utilisent la même image pour AMD64 et ARM64, `ghcr.io/idmasjid/masjid_weather:1.7.0`. Si vous avez déjà tenté une installation, commencez par le [diagnostic des conteneurs et images](#image-ou-conteneur-introuvable).
 
 | Vous disposez de… | Procédure |
 | --- | --- |
@@ -433,13 +435,13 @@ Après la [préparation du serveur](#preparation), démarrez un conteneur autono
 
 ```sh
 cd /opt/masjid-weather
-docker pull ghcr.io/idmasjid/masjid_weather:1.6.1
+docker pull ghcr.io/idmasjid/masjid_weather:1.7.0
 docker run -d --name masjid-weather \
   --network host --restart unless-stopped --init \
   --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --env-file .env \
   --mount type=volume,source=masjid-weather-data,target=/data \
-  ghcr.io/idmasjid/masjid_weather:1.6.1
+  ghcr.io/idmasjid/masjid_weather:1.7.0
 docker ps -a --filter name=masjid-weather
 docker logs --tail 30 masjid-weather
 ```
@@ -459,7 +461,7 @@ docker compose ps -a
 docker compose logs --tail 30 meteo
 ```
 
-Pour arrêter et reprendre la collecte, utilisez `docker compose stop` puis `docker compose start`. Pour mettre à jour, renseignez le numéro publié dans `METEO_TAG` dans le fichier `.env`, par exemple `METEO_TAG=1.6.1`, puis exécutez `docker compose up -d` dans le même dossier. Le fichier demande le téléchargement de l’image à chaque déploiement. Conservez le dossier et le volume. Évitez `docker compose down -v`, qui supprimerait le volume de données. [Référence Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
+Pour arrêter et reprendre la collecte, utilisez `docker compose stop` puis `docker compose start`. Pour mettre à jour, renseignez le numéro publié dans `METEO_TAG` dans le fichier `.env`, par exemple `METEO_TAG=1.7.0`, puis exécutez `docker compose up -d` dans le même dossier. Le fichier demande le téléchargement de l’image à chaque déploiement. Conservez le dossier et le volume. Évitez `docker compose down -v`, qui supprimerait le volume de données. [Référence Compose](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 <a id="verification"></a>
 
@@ -492,7 +494,7 @@ docker volume ls --format '{{.Name}}' | grep -Ei 'mesures|masjid|meteo|tempest|w
 | L’image seule est présente | Déployez la pile ou lancez le conteneur selon une seule des méthodes ci-dessus. |
 | Aucune entrée météo | Vérifiez d’abord l’hôte, les piles et le service Alpine natif, puis lancez une première installation si nécessaire. |
 | `Exited` ou `Restarting` | Consultez **Containers → Logs** ou `docker logs --tail 50 NOM_DU_CONTENEUR`. Sur Alpine, utilisez `netstat -ln` pour vérifier si les ports 8787, 8788 ou 50222 sont déjà occupés. |
-| Échec du téléchargement | Testez `docker pull ghcr.io/idmasjid/masjid_weather:1.6.1` sur cet hôte. Vérifiez la résolution DNS et la sortie HTTPS vers GitHub. En cas de refus d’accès, consultez le [guide du registre](Portainer/MISE-A-JOUR.md). |
+| Échec du téléchargement | Testez `docker pull ghcr.io/idmasjid/masjid_weather:1.7.0` sur cet hôte. Vérifiez la résolution DNS et la sortie HTTPS vers GitHub. En cas de refus d’accès, consultez le [guide du registre](Portainer/MISE-A-JOUR.md). |
 | Pages accessibles, station en attente | Vérifiez le filtre IP, le VLAN, l’isolation Wi-Fi et le port UDP 50222. Un paquet `hub_status` seul ne contient pas les huit mesures. |
 
 Pour observer le récepteur pendant deux minutes, exécutez `docker exec masjid-weather /meteo --udp` ou `docker compose exec -T meteo /meteo --udp` selon la méthode utilisée. Pour une pile Portainer, remplacez `masjid-weather` par le nom réel du conteneur dans la commande `docker exec`. L’image minimale ne contient pas de shell.
@@ -523,7 +525,7 @@ cargo test --locked
 cargo run --release --locked
 ```
 
-En local, les deux adresses utilisent `127.0.0.1` par défaut. La commande `npm run standalone` produit le fichier autonome de démonstration. Pour reconstruire l’image sur une machine disposant de Docker Buildx, utilisez `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.6.1 .` ou remplacez `amd64` par `arm64`.
+En local, les deux adresses utilisent `127.0.0.1` par défaut. La commande `npm run standalone` produit le fichier autonome de démonstration. Pour reconstruire l’image sur une machine disposant de Docker Buildx, utilisez `docker buildx build --platform linux/amd64 --load -t meteo-massy:1.7.0 .` ou remplacez `amd64` par `arm64`.
 
 Le [workflow de publication](.github/workflows/image.yml) utilise la version de `Cargo.toml`, le SHA du commit et le tag `latest`. Pour une nouvelle version, actualisez `Cargo.toml`, `Cargo.lock` et le numéro de version dans le modèle Compose, le script de migration et les exemples d’installation. Vérifiez le succès de la construction dans [Actions](https://github.com/idMasjid/Masjid_Weather/actions).
 

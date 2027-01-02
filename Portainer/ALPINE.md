@@ -17,7 +17,7 @@ Le contrôle vérifie le processus, les trois ports, les fichiers de mesures et 
 
 ## 2. Préparer Portainer
 
-Ouvrez le bon environnement Docker, puis **Stacks → Add stack → Git repository**. Remplissez le [formulaire de création](../README.md#portainer) sans déployer. Utilisez exactement le nom `masjid-weather`, le dépôt `https://github.com/idMasjid/Masjid_Weather.git`, la branche `refs/heads/main` et le chemin `Portainer/stack-github.yml`. Pour cette migration, laissez **GitOps updates** désactivé et utilisez la version `1.6.1`. Une fois la collecte et l’historique vérifiés, vous pourrez [activer les mises à jour automatiques](MISE-A-JOUR.md#automatique) sur cette même pile.
+Ouvrez le bon environnement Docker, puis **Stacks → Add stack → Git repository**. Remplissez le [formulaire de création](../README.md#portainer) sans déployer. Utilisez exactement le nom `masjid-weather`, le dépôt `https://github.com/idMasjid/Masjid_Weather.git`, la branche `refs/heads/main` et le chemin `Portainer/stack-github.yml`. Pour cette migration, laissez **GitOps updates** désactivé et utilisez la version `1.7.0`. Une fois la collecte et l’historique vérifiés, vous pourrez [activer les mises à jour automatiques](MISE-A-JOUR.md#automatique) sur cette même pile.
 
 La configuration sauvegardée contient déjà le filtre IP du hub. Pour conserver l’accès en écriture, renseignez `METEO_ADMIN_KEY` en privé dans une session Portainer sécurisée. L’ancienne clé reste dans `/etc/conf.d/meteo-locale`. La pile fonctionne aussi en lecture seule si la variable reste vide. Gardez cette clé hors de Git et des captures d’écran.
 

@@ -141,7 +141,11 @@
     </div>
     <div id="design" class="tab" hidden>
       <div id="screenSettings">
-        <label>Langue des écrans publics<select id="screenLanguage"><option lang="fr" value="fr">Français</option><option lang="en" value="en">English</option><option lang="ar" value="ar">العربية</option></select></label>
+        <label>Langue des écrans publics<select id="screenLanguage"><option lang="fr" value="fr">Français</option><option lang="en" value="en">English</option><option lang="ar" value="ar">العربية</option><option value="auto">Alternance automatique</option></select></label>
+        <div id="screenRotation" hidden>
+          <div class="languageOrder" dir="ltr"><span lang="fr">Français</span>→<span lang="ar">العربية</span>→<span lang="en">English</span></div>
+          <label>Secondes par langue<input id="screenSeconds" type="number" inputmode="numeric" min="1" max="3600" step="1" required disabled value="5"></label>
+        </div>
         <p>Après enregistrement, tous les écrans connectés changent de langue. La console garde sa propre langue.</p>
       </div>
       <label>Logo et icône de l’onglet<select name="logo"><option value="cmm">Conseil des Musulmans à Massy</option><option value="tempest">Tempest</option><option value="custom">Mon logo</option><option value="none">Sans logo</option></select></label>

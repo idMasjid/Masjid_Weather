@@ -65,6 +65,37 @@ function display(){
     connected?tr('Station en attente'):tr('Station indisponible'))
   drawCards(r,valid?packet:{},wind,strike,state,!live)
 }
+const sequence:Language[]=['fr','ar','en']
+let rotationTimer:number|undefined
+function changeLanguage(next:Language){
+  if(next===language)return
+  const update=()=>{
+    translateMarkup(next)
+    formats=displayFormats()
+    renderGrid()
+    display()
+  }
+  if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return update()
+  if(document.startViewTransition){
+    document.startViewTransition(update)
+  }else{
+    update()
+    document.querySelector('main')!.animate([{opacity:.25},{opacity:1}],{duration:420,easing:'ease-out'})
+  }
+}
+function syncLanguage(result:PublicData){
+  const seconds=result.screen_rotation_seconds
+  // Les nouveaux relevés arrivent toutes les trois secondes, indépendamment du diaporama.
+  if(seconds&&seconds===packet.screen_rotation_seconds)return
+  clearInterval(rotationTimer)
+  if(!seconds)return changeLanguage(languageOf(result.screen_language))
+  let index=0
+  changeLanguage(sequence[index])
+  rotationTimer=window.setInterval(()=>{
+    index=(index+1)%sequence.length
+    changeLanguage(sequence[index])
+  },seconds*1000)
+}
 async function requestWeather(){
   if(fetching)return
   fetching=true
@@ -79,12 +110,7 @@ async function requestWeather(){
       location.reload()
       return
     }
-    const next=languageOf(result.screen_language)
-    if(next!==language){
-      translateMarkup(next)
-      formats=displayFormats()
-      renderGrid()
-    }
+    syncLanguage(result)
     packet=result;received=performance.now();connected=true
   }catch{connected=false}
   finally{clearTimeout(timeout);fetching=false;display()}

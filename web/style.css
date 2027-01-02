@@ -474,6 +474,11 @@ nav{gap:clamp(14px,2vw,30px);margin-left:1%}
 #screenSettings{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:16px}
 #screenSettings label,#screenSettings p{margin:0}
 #screenSettings p{margin-top:7px}
+.languageOrder,#screenRotation label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.languageOrder{color:var(--blue);font-size:13px;font-weight:700;margin:12px 0 6px}
+.languageOrder span{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 2px;flex:1;text-align:center}
+#screenRotation input{width:6em;text-align:center;margin:0;padding:9px}
+@media(max-width:400px){.languageOrder{font-size:12px;gap:3px}}
 @media(min-width:891px) and (max-width:1180px){nav{gap:11px}.actions{gap:2px}.divider{display:none}}
 @media(max-width:480px){.localePicker{min-width:30px;font-size:11px}.actions{gap:2px}}
 @media(max-width:380px){#mode{font-size:10px;padding:7px 5px}.brand img{width:80px}}

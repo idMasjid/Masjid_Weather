@@ -8,6 +8,7 @@ type MediaMap = Record<string, string | number | null>
 type Language = "fr" | "en" | "ar"
 interface Appearance {
   screen_language?: Language
+  screen_rotation_seconds?: number | null
   name: string
   lat?: Sample
   lon?: Sample
@@ -107,7 +108,7 @@ type PageElement<K extends string> =
   K extends 'uiLanguage' | 'screenLanguage' | 'metric' | 'devices' | 'photoFor' | 'source' ? HTMLSelectElement :
   K extends 'favicon' ? HTMLLinkElement :
   K extends 'project' | 'openScreen' ? HTMLAnchorElement :
-  K extends 'token' | 'adminSecret' | 'friday' | 'walkers' | 'logoFile' | 'photoFile' ? HTMLInputElement :
+  K extends 'token' | 'screenSeconds' | 'adminSecret' | 'friday' | 'walkers' | 'logoFile' | 'photoFile' ? HTMLInputElement :
   K extends 'admin' | 'detail' ? HTMLDialogElement :
   K extends 'form' ? HTMLFormElement :
   K extends 'identityLogo' ? HTMLImageElement :

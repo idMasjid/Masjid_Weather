@@ -3,6 +3,8 @@
 // et les noms saisis par les utilisateurs ne passent pas dans le dictionnaire.
 const messages: Record<string, readonly [english:string, arabic:string]> = {
   "Langue de la console": ["Console language","لغة لوحة التحكم"],
+  "Alternance automatique": ["Automatic rotation","التبديل التلقائي"],
+  "Secondes par langue": ["Seconds per language","مدة عرض كل لغة بالثواني"],
   "Langue des écrans publics": ["Public display language","لغة شاشات العرض"],
   "Après enregistrement, tous les écrans connectés changent de langue. La console garde sa propre langue.": ["Saving changes the language on all connected displays. The console keeps its own language.","بعد الحفظ تتغيّر اللغة على جميع الشاشات المتصلة وتبقى لغة لوحة التحكم كما هي."],
   "Météo en direct": ["Live weather","الطقس الآن"],
